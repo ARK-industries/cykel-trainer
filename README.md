@@ -1,18 +1,19 @@
 ﻿# Suito Mini-HUD
 
-Et letvægts, enkeltstående browser-HUD til **FTMS Bluetooth smart trainers** (testet på Elite Suito), bygget til at ligge som et lille altid-øverst vindue ovenpå **fuldskærms-YouTube**.
+A lightweight, single-file browser HUD for **FTMS Bluetooth smart trainers** (tested with the Elite Suito), designed to float as a compact always-on-top window over **fullscreen YouTube**.
 
-## Funktioner
-- **Web Bluetooth (FTMS):** Live watt, kadence, fart og automatisk bakkemodstand ud fra GPX-ruten (justerbar *Reality Factor* 0–150%).
-- **GPX-højdeprofil:** Træk enhver `.gpx`-fil ind (fx Shimanami Kaido) med udglatning, live markør og hover-preview.
-- **ETA & % færdig:** Løbende estimeret resttid, ankomsttid (`kl. HH:MM`) og procentvis fremdrift på ruten.
-- **Flydende Mini-HUD:** Bruger Chrome/Edge *Document Picture-in-Picture* til at poppe et lille altid-øverst overlay ud over fuldskærms-YouTube.
-- **Pause & genoptag senere:** Gemmer automatisk turen i browserens IndexedDB (ved pause, hvert 5. sekund og ved lukning).
-- **Strava-eksport (`.TCX`):** Downloader en `.tcx`-fil med GPS-spor, højde, distance, watt og kadence, klar til [Strava Upload](https://www.strava.com/upload/select).
-- **Demo-test:** Prøv det hele med en virtuel watt-slider uden at sidde på cyklen.
+## Features
+- **Web Bluetooth (FTMS):** Live watts, cadence, speed (with **MAX** & **AVG** stats), and automatic gradient resistance from any GPX route.
+- **Virtual shifting (12 gears):** Use `Arrow Up`/`Arrow Down` or `− / +` buttons (also inside the floating Mini-HUD) to adjust trainer resistance without shifting on your bike.
+- **GPX elevation profile:** Drag and drop any `.gpx` file with configurable smoothing, live rider marker, progress `%`, and hover preview.
+- **Steady terrain-aware ETA:** Estimates remaining time and clock arrival time using your average power across the remaining route geometry, with smooth damping so numbers never jump wildly.
+- **Floating Mini-HUD:** Uses Chrome/Edge *Document Picture-in-Picture* to stay on top of fullscreen YouTube.
+- **Pause & resume later:** Auto-saves ride progress and trackpoints in IndexedDB (on pause, every 5s, and on window close), with a persistent resume banner and safe reset confirmation modal.
+- **Strava export (`.FIT` Virtual Ride & `.TCX`):** Exports a binary Garmin `.FIT` file tagged as `cycling` + `virtual_activity` (`sub_sport = 58`) so Strava renders the route map without affecting outdoor segment leaderboards.
+- **Demo mode:** Test everything with a virtual power slider without connecting a trainer.
 
-## Kør lokalt
-Dobbeltklik på `start.bat` (kræver Python + Chrome/Edge). Web Bluetooth virker kun på `http://127.0.0.1` / `localhost` eller `https://`.
+## Run locally
+Double-click `start.bat` (requires Python + Chrome/Edge). Web Bluetooth requires `http://127.0.0.1` / `localhost` or `https://`.
 
-## Kør via GitHub Pages (ingen lokal server)
-Slå **Settings → Pages → Deploy from branch (`main`, `/root`)** til i dette repo – så kan du åbne appen direkte over `https://` i Chrome/Edge uden at køre `start.bat`!
+## Host on GitHub Pages
+Enable **Settings → Pages → Deploy from branch (`main`, `/root`)** on a public repo (or connect a private repo to Cloudflare Pages / Netlify) to open it directly over `https://` without running `start.bat`.

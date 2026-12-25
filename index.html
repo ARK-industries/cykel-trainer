@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="da">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -37,7 +37,7 @@
   }
 
   .app {
-    max-width: 960px;
+    max-width: 1120px;
     margin: 0 auto;
     padding: 20px 20px 44px;
     display: flex;
@@ -220,6 +220,55 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  .metric.with-stats {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .metric-main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .metric-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    text-align: right;
+    border-left: 1px solid rgba(255, 255, 255, 0.06);
+    padding-left: 9px;
+    flex-shrink: 0;
+  }
+
+  .stat-pair {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.08;
+  }
+
+  .stat-pair .sp-lbl {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  .stat-pair .sp-val {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  .stat-pair.max { color: var(--red); }
+  .stat-pair.avg { color: var(--accent); }
 
   /* Elevation card */
   .route-header {
@@ -526,30 +575,30 @@
     <div class="brand">
       <div id="statusDot" class="brand-dot"></div>
       <h1>Suito Mini-HUD</h1>
-      <span id="statusText" class="status-pill">Ikke forbundet</span>
+      <span id="statusText" class="status-pill">Not connected</span>
     </div>
     <div class="actions">
-      <button id="btnConnect" class="primary">Forbind Suito</button>
-      <button id="btnDemo">Demo-test</button>
-      <button id="btnPip" class="pip">Pop ud Mini-HUD</button>
+      <button id="btnConnect" class="primary">Connect Suito</button>
+      <button id="btnDemo">Demo mode</button>
+      <button id="btnPip" class="pip">Pop out Mini-HUD</button>
     </div>
   </header>
 
   <div id="resumeBanner" class="resume-banner">
     <div>
-      <strong>Gemt tur fundet</strong>
+      <strong>Saved ride found</strong>
       <span id="resumeMeta" class="resume-meta"></span>
     </div>
     <div class="inline-row" style="gap:8px;">
-      <button id="btnResumeNow" class="primary" style="padding:6px 12px;font-size:12.5px;">Genoptag tur</button>
-      <button id="btnResumeReset" class="danger" style="padding:6px 12px;font-size:12.5px;">Nulstil</button>
+      <button id="btnResumeNow" class="primary" style="padding:6px 12px;font-size:12.5px;">Resume ride</button>
+      <button id="btnResumeReset" class="danger" style="padding:6px 12px;font-size:12.5px;">Reset</button>
     </div>
   </div>
 
   <div id="demoBar" class="demo-bar">
-    <span><strong>Demo-tilstand</strong> (simulerer watt uden træner)</span>
+    <span><strong>Demo mode</strong> (simulates watts without a trainer)</span>
     <label class="inline-row" style="gap:8px;">
-      Watt: <input id="demoWatts" type="range" min="0" max="450" step="5" value="210" />
+      Power: <input id="demoWatts" type="range" min="0" max="450" step="5" value="210" />
       <span id="demoWattsVal" style="font-family:var(--mono);font-weight:700;">210 W</span>
     </label>
     <button id="btnStopDemo" style="margin-left:auto;padding:5px 10px;font-size:12px;">Stop demo</button>
@@ -557,35 +606,53 @@
 
   <!-- Live Metrics -->
   <section class="metrics">
-    <div class="metric highlight">
-      <span class="metric-label">Watt</span>
-      <span id="mPower" class="metric-value">0</span>
-      <span id="mPowerSub" class="metric-sub">3s snit</span>
+    <div class="metric highlight with-stats">
+      <div class="metric-main">
+        <span class="metric-label">Watts</span>
+        <span id="mPower" class="metric-value">0</span>
+        <span id="mPowerSub" class="metric-sub">3s avg</span>
+      </div>
+      <div class="metric-side">
+        <div class="stat-pair max"><span class="sp-lbl">Max</span><span id="mPowerMax" class="sp-val">0</span></div>
+        <div class="stat-pair avg"><span class="sp-lbl">Avg</span><span id="mPowerAvg" class="sp-val">0</span></div>
+      </div>
+    </div>
+    <div class="metric with-stats">
+      <div class="metric-main">
+        <span class="metric-label">Cadence</span>
+        <span id="mCadence" class="metric-value">0</span>
+        <span class="metric-sub">rpm</span>
+      </div>
+      <div class="metric-side">
+        <div class="stat-pair max"><span class="sp-lbl">Max</span><span id="mCadMax" class="sp-val">0</span></div>
+        <div class="stat-pair avg"><span class="sp-lbl">Avg</span><span id="mCadAvg" class="sp-val">0</span></div>
+      </div>
+    </div>
+    <div class="metric with-stats">
+      <div class="metric-main">
+        <span class="metric-label">Speed</span>
+        <span id="mSpeed" class="metric-value">0.0</span>
+        <span id="mSpeedSub" class="metric-sub">km/h (virtual)</span>
+      </div>
+      <div class="metric-side">
+        <div class="stat-pair max"><span class="sp-lbl">Max</span><span id="mSpeedMax" class="sp-val">0.0</span></div>
+        <div class="stat-pair avg"><span class="sp-lbl">Avg</span><span id="mSpeedAvg" class="sp-val">0.0</span></div>
+      </div>
     </div>
     <div class="metric">
-      <span class="metric-label">Kadence</span>
-      <span id="mCadence" class="metric-value">0</span>
-      <span class="metric-sub">rpm</span>
-    </div>
-    <div class="metric">
-      <span class="metric-label">Fart</span>
-      <span id="mSpeed" class="metric-value">0.0</span>
-      <span id="mSpeedSub" class="metric-sub">km/t (virtuel)</span>
-    </div>
-    <div class="metric">
-      <span class="metric-label">Stigning</span>
+      <span class="metric-label">Grade</span>
       <span id="mGrade" class="metric-value">0.0%</span>
-      <span id="mAltSub" class="metric-sub">Højde: – m</span>
+      <span id="mAltSub" class="metric-sub">Elev: – m</span>
     </div>
     <div class="metric">
       <span class="metric-label">Distance</span>
       <span id="mDist" class="metric-value">0.00</span>
-      <span id="mDistSub" class="metric-sub">af – km</span>
+      <span id="mDistSub" class="metric-sub">of – km</span>
     </div>
     <div class="metric eta-card">
       <span class="metric-label">ETA</span>
       <span id="mEta" class="metric-value">--:--</span>
-      <span id="mEtaClock" class="metric-sub">Ingen rute</span>
+      <span id="mEtaClock" class="metric-sub">No route</span>
     </div>
   </section>
 
@@ -593,19 +660,19 @@
   <section class="card">
     <div class="route-header">
       <div class="route-title">
-        <span id="routeName">Ingen GPX-rute valgt</span>
+        <span id="routeName">No GPX route selected</span>
         <span id="routePct" class="pct-badge hidden">0.0%</span>
       </div>
       <div class="inline-row">
         <span id="routeMeta" class="route-meta"></span>
-        <button id="btnLoadGpx">Vælg GPX-fil</button>
+        <button id="btnLoadGpx">Load GPX</button>
         <input id="gpxInput" type="file" accept=".gpx,application/gpx+xml,text/xml" class="hidden" />
       </div>
     </div>
 
     <div id="dropzone" class="dropzone">
-      Træk en <strong>.gpx-fil</strong> hertil (fx Shimanami Kaido), eller klik for at vælge fil.<br />
-      <span style="font-size:12px;">Højdeprofilen, ETA og automatisk bakkemodstand tilpasser sig ruten.</span>
+      Drop a <strong>.gpx file</strong> here (e.g. Shimanami Kaido), or click to browse.<br />
+      <span style="font-size:12px;">Elevation profile, ETA, and automatic gradient resistance adapt to the route.</span>
     </div>
 
     <div id="chartWrap" class="chart-wrap hidden">
@@ -619,7 +686,7 @@
     <div class="controls">
       <div class="control-group">
         <div class="control-label">
-          <span>Reality Factor (bakkemodstand)</span>
+          <span>Reality Factor (gradient feel)</span>
           <span id="realityVal" class="val">100%</span>
         </div>
         <input id="realitySlider" type="range" min="0" max="150" step="5" value="100" />
@@ -627,22 +694,22 @@
 
       <div class="control-group">
         <div class="control-label">
-          <span>Vægt (rytter + cykel)</span>
+          <span>Weight (rider + bike)</span>
           <span class="val">kg</span>
         </div>
         <div class="inline-row">
           <input id="massInput" type="number" min="40" max="160" step="1" value="85" />
           <label class="toggle">
             <input id="chkTrainerSpeed" type="checkbox" />
-            Brug trænerens egen fart
+            Use trainer flywheel speed
           </label>
         </div>
       </div>
 
       <div class="control-group">
         <div class="control-label">
-          <span>Virtuelt gear (piletaster ↑/↓)</span>
-          <span id="gearVal" class="val">G6 / 12 (0.0%)</span>
+          <span>Virtual gear (arrow keys ↑/↓)</span>
+          <span id="gearVal" class="val">G6 / 12 (0%)</span>
         </div>
         <div class="inline-row">
           <button id="btnGearDown" style="padding:5px 12px;font-size:14px;">−</button>
@@ -653,7 +720,7 @@
 
       <div class="control-group">
         <div class="control-label">
-          <span>Udglatning (GPX)</span>
+          <span>GPX smoothing</span>
           <span id="smoothVal" class="val">120 m</span>
         </div>
         <input id="smoothSlider" type="range" min="20" max="300" step="20" value="120" />
@@ -665,33 +732,33 @@
   <section class="card session-bar">
     <div class="inline-row">
       <button id="btnStartPause" class="primary">Start</button>
-      <button id="btnReset" class="danger">Nulstil tur</button>
+      <button id="btnReset" class="danger">Reset ride</button>
       <span id="elapsedText" style="font-family:var(--mono);font-size:14px;color:var(--muted);margin-left:6px;">
-        Tid: 00:00 · 0 pkt
+        Time: 00:00 · 0 pts
       </span>
       <span id="savedBadge" class="save-pill"></span>
     </div>
     <div class="inline-row">
       <button id="btnExportFit" class="strava" disabled>Download .FIT (Virtual Ride)</button>
       <button id="btnExportTcx" disabled style="font-size:12px;padding:7px 10px;">.TCX</button>
-      <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener" class="btn-link">Åbn Strava Upload ↗</a>
+      <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener" class="btn-link">Open Strava Upload ↗</a>
     </div>
   </section>
 
   <div class="footer-note">
-    <strong>Tip til fuldskærms-YouTube:</strong> Tryk på <strong>Pop ud Mini-HUD</strong> i Chrome eller Edge – så får du et lille, flydende altid-øverst vindue med live højdeprofil, watt, stigning, gear og ETA direkte ovenpå videoen.
-    Når turen er færdig, downloader <code>.FIT</code> en rigtig <strong>Virtual Ride</strong>-fil (med kort, højde, watt og kadence), så Strava viser kortet uden at forstyrre udendørs KOM-ranglister.
+    <strong>Tip for fullscreen YouTube:</strong> Click <strong>Pop out Mini-HUD</strong> in Chrome or Edge to open a small always-on-top window with live elevation profile, watts, grade, gear, and ETA right over your video.
+    When you finish, <code>.FIT</code> exports a proper <strong>Virtual Ride</strong> file (map, elevation, watts &amp; cadence) so Strava displays the route map without affecting outdoor KOM leaderboards.
   </div>
 </div>
 
 <div id="resetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
   <div class="modal">
-    <h2 id="resetModalTitle">Nulstil påbegyndt tur?</h2>
-    <p>Hvis du nulstiller nu, bliver din gemte fremdrift og dine .TCX-punkter slettet permanent.</p>
+    <h2 id="resetModalTitle">Reset ride in progress?</h2>
+    <p>If you reset now, your saved progress and recorded data points will be permanently deleted.</p>
     <div id="resetModalStats" class="modal-stats"></div>
     <div class="modal-actions">
-      <button id="btnCancelReset">Annuller</button>
-      <button id="btnConfirmReset" class="danger">Slet og nulstil</button>
+      <button id="btnCancelReset">Cancel</button>
+      <button id="btnConfirmReset" class="danger">Delete &amp; reset</button>
     </div>
   </div>
 </div>
@@ -766,6 +833,22 @@
     lastSaveMs: 0,
     lastSaveLabel: '',
 
+    // Smoothed ETA state
+    smoothedEtaSec: null,
+    lastEtaCalcMs: 0,
+    etaCache: { text: '--:--', sub: 'No route' },
+
+    // Ride summary stats (updated from trackpoints so they persist across resume!)
+    stats: {
+      powerMax: 0,
+      powerAvg: 0,
+      cadMax: 0,
+      cadAvg: 0,
+      speedMaxKmh: 0,
+      speedAvgKmh: 0,
+      movingSec: 0,
+    },
+
     // PiP
     pipWin: null,
     pipCanvas: null,
@@ -785,8 +868,14 @@
     btnPip: $('btnPip'),
 
     mPower: $('mPower'),
+    mPowerMax: $('mPowerMax'),
+    mPowerAvg: $('mPowerAvg'),
     mCadence: $('mCadence'),
+    mCadMax: $('mCadMax'),
+    mCadAvg: $('mCadAvg'),
     mSpeed: $('mSpeed'),
+    mSpeedMax: $('mSpeedMax'),
+    mSpeedAvg: $('mSpeedAvg'),
     mSpeedSub: $('mSpeedSub'),
     mGrade: $('mGrade'),
     mAltSub: $('mAltSub'),
@@ -868,7 +957,7 @@
   function formatEtaClock(remSec) {
     if (!Number.isFinite(remSec) || remSec <= 0) return '';
     const d = new Date(Date.now() + remSec * 1000);
-    return `kl. ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
 
   function escapeXml(str) {
@@ -928,14 +1017,14 @@
     const parser = new DOMParser();
     const doc = parser.parseFromString(xmlText, 'application/xml');
     if (doc.querySelector('parsererror')) {
-      throw new Error('Ugyldig GPX-fil');
+      throw new Error('Invalid GPX file');
     }
     const nameEl = doc.querySelector('trk > name, metadata > name, rte > name');
-    const name = (nameEl && nameEl.textContent.trim()) || fallbackName || 'GPX-rute';
+    const name = (nameEl && nameEl.textContent.trim()) || fallbackName || 'GPX route';
 
     let nodes = Array.from(doc.querySelectorAll('trkpt'));
     if (nodes.length < 2) nodes = Array.from(doc.querySelectorAll('rtept'));
-    if (nodes.length < 2) throw new Error('GPX-filen indeholder for få punkter');
+    if (nodes.length < 2) throw new Error('GPX file contains too few track points');
 
     const points = [];
     let cumDist = 0;
@@ -961,7 +1050,7 @@
     }
 
     if (points.length < 2 || cumDist < 10) {
-      throw new Error('Ruten er for kort eller ugyldig');
+      throw new Error('Route is too short or invalid');
     }
     return { name, points };
   }
@@ -1071,7 +1160,7 @@
     state.route = processRoute(raw, state.smoothWindowM);
     el.routeName.textContent = state.route.name;
     el.routeMeta.textContent =
-      `${(state.route.totalDist / 1000).toFixed(1)} km · +${Math.round(state.route.ascent)} m · maks ${Math.round(state.route.maxEle)} m`;
+      `${(state.route.totalDist / 1000).toFixed(1)} km · +${Math.round(state.route.ascent)} m · max ${Math.round(state.route.maxEle)} m`;
     el.dropzone.classList.add('hidden');
     el.chartWrap.classList.remove('hidden');
 
@@ -1098,12 +1187,12 @@
       const text = await file.text();
       const raw = parseGpx(text, file.name.replace(/\.gpx$/i, ''));
       applyRoute(raw, true);
-      showToast(`Rute indlæst: ${raw.name} (${(state.route.totalDist / 1000).toFixed(1)} km)`);
+      showToast(`Route loaded: ${raw.name} (${(state.route.totalDist / 1000).toFixed(1)} km)`);
       if (state.connected && state.running) {
         sendSimulationGrade(effectiveTrainerGrade(), true);
       }
     } catch (err) {
-      showToast(`Kunne ikke læse GPX: ${err.message}`);
+      showToast(`Could not read GPX: ${err.message}`);
     }
   }
 
@@ -1240,17 +1329,17 @@
     el.statusDot.classList.remove('connected', 'demo');
     if (state.connected) {
       el.statusDot.classList.add('connected');
-      el.statusText.textContent = state.device?.name ? `Forbundet: ${state.device.name}` : 'Forbundet';
-      el.btnConnect.textContent = 'Afbryd';
+      el.statusText.textContent = state.device?.name ? `Connected: ${state.device.name}` : 'Connected';
+      el.btnConnect.textContent = 'Disconnect';
       el.btnConnect.classList.remove('primary');
     } else if (state.demoMode) {
       el.statusDot.classList.add('demo');
-      el.statusText.textContent = 'Demo-tilstand';
-      el.btnConnect.textContent = 'Forbind Suito';
+      el.statusText.textContent = 'Demo mode';
+      el.btnConnect.textContent = 'Connect Suito';
       el.btnConnect.classList.add('primary');
     } else {
-      el.statusText.textContent = 'Ikke forbundet';
-      el.btnConnect.textContent = 'Forbind Suito';
+      el.statusText.textContent = 'Not connected';
+      el.btnConnect.textContent = 'Connect Suito';
       el.btnConnect.classList.add('primary');
     }
     el.demoBar.classList.toggle('show', state.demoMode);
@@ -1276,16 +1365,16 @@
   async function connectTrainer() {
     if (state.connected) {
       disconnectTrainer();
-      showToast('Træner afbrudt');
+      showToast('Trainer disconnected');
       return;
     }
     if (!navigator.bluetooth) {
-      showToast('Web Bluetooth kræver Chrome eller Edge på localhost / https.');
+      showToast('Web Bluetooth requires Chrome or Edge on localhost / https.');
       return;
     }
     try {
       if (state.demoMode) stopDemo();
-      el.statusText.textContent = 'Søger...';
+      el.statusText.textContent = 'Scanning...';
       const device = await navigator.bluetooth.requestDevice({
         filters: [{ services: [FTMS_SERVICE] }],
       });
@@ -1293,7 +1382,7 @@
         state.connected = false;
         state.lastSentGradeCenti = null;
         updateConnectionUi();
-        showToast('Forbindelsen til træneren blev afbrudt');
+        showToast('Trainer connection lost');
       });
 
       const server = await device.gatt.connect();
@@ -1344,11 +1433,11 @@
       // Auto-start session when connecting so user can just pedal
       if (!state.running) startSession();
       updateConnectionUi();
-      showToast(`Forbundet til ${device.name || 'Suito'}`);
+      showToast(`Connected to ${device.name || 'Suito'}`);
     } catch (err) {
       updateConnectionUi();
       if (err?.name !== 'NotFoundError') {
-        showToast(`Kunne ikke forbinde: ${err.message}`);
+        showToast(`Could not connect: ${err.message}`);
       }
     }
   }
@@ -1361,7 +1450,7 @@
     state.cadence = 86;
     if (!state.running) startSession();
     updateConnectionUi();
-    showToast('Demo startet – træk i watt-slideren for at teste!');
+    showToast('Demo started – drag the power slider to test!');
   }
 
   function stopDemo() {
@@ -1400,7 +1489,7 @@
     const d = new Date(ts);
     const hh = String(d.getHours()).padStart(2, '0');
     const mm = String(d.getMinutes()).padStart(2, '0');
-    state.lastSaveLabel = `Gemt ${hh}:${mm}`;
+    state.lastSaveLabel = `Saved ${hh}:${mm}`;
     el.savedBadge.textContent = state.lastSaveLabel;
     el.savedBadge.classList.add('show');
   }
@@ -1430,7 +1519,7 @@
       });
       db.close();
       updateSavedBadge(now);
-      if (!silent) showToast('Tur gemt – klar til at fortsætte senere!');
+      if (!silent) showToast('Ride saved – ready to resume later!');
     } catch (err) {
       console.warn('Could not save session:', err);
     }
@@ -1473,12 +1562,15 @@
       state.running = false;
       state.lastTickMs = null;
 
-      el.btnStartPause.textContent = 'Fortsæt';
+      recomputeRideStats();
+      el.btnStartPause.textContent = 'Resume';
       el.btnStartPause.classList.add('primary');
       el.btnExportFit.disabled = state.trackpoints.length < 5;
       el.btnExportTcx.disabled = state.trackpoints.length < 5;
       updateSavedBadge(saved.savedAt || Date.now());
       updateDerivedPosition();
+      state.smoothedEtaSec = null;
+      state.lastEtaCalcMs = 0;
       renderMetrics();
       drawAllCharts();
 
@@ -1488,7 +1580,7 @@
       const summary = `${(state.distanceM / 1000).toFixed(2)} km${pctTxt} · ${formatDuration(state.elapsedSec)}`;
       el.resumeMeta.textContent = summary;
       el.resumeBanner.classList.add('show');
-      showToast(`Gemt tur fundet: ${summary}`);
+      showToast(`Saved ride found: ${summary}`);
     } catch (err) {
       console.warn('Could not restore session:', err);
     }
@@ -1507,7 +1599,7 @@
   function pauseSession(silentSave = false) {
     state.running = false;
     state.lastTickMs = null;
-    el.btnStartPause.textContent = 'Fortsæt';
+    el.btnStartPause.textContent = 'Resume';
     el.btnStartPause.classList.add('primary');
     saveSession(silentSave);
   }
@@ -1526,7 +1618,7 @@
       : '';
     const rName = state.route ? `${state.route.name}\n` : '';
     el.resetModalStats.textContent =
-      `${rName}${(state.distanceM / 1000).toFixed(2)} km${pctTxt} · Tid ${formatDuration(state.elapsedSec)} · ${state.trackpoints.length} pkt`;
+      `${rName}${(state.distanceM / 1000).toFixed(2)} km${pctTxt} · Time ${formatDuration(state.elapsedSec)} · ${state.trackpoints.length} pts`;
     el.resetModal.classList.remove('hidden');
   }
 
@@ -1549,6 +1641,9 @@
     state.rollingSpeedWindow = [];
     state.virtualSpeedMs = 0;
     state.speedKmh = 0;
+    state.smoothedEtaSec = null;
+    state.lastEtaCalcMs = 0;
+    state.stats = { powerMax: 0, powerAvg: 0, cadMax: 0, cadAvg: 0, speedMaxKmh: 0, speedAvgKmh: 0, movingSec: 0 };
     el.btnStartPause.textContent = 'Start';
     el.btnStartPause.classList.add('primary');
     el.btnExportFit.disabled = true;
@@ -1557,7 +1652,7 @@
     updateDerivedPosition();
     renderMetrics();
     drawAllCharts();
-    showToast('Tur nulstillet');
+    showToast('Ride reset');
   }
 
   function resetSession() {
@@ -1576,34 +1671,101 @@
     state.currentGrade = sample.grade;
   }
 
-  function computeEtaInfo() {
-    if (!state.route) return { text: '--:--', sub: 'Ingen rute' };
-    const remM = Math.max(0, state.route.totalDist - state.distanceM);
-    if (remM <= 5) return { text: '00:00', sub: 'I mål!' };
-
-    // Use smoothed rolling speed (last ~20s of moving samples)
-    let avgMs = 0;
-    if (state.rollingSpeedWindow.length > 0) {
-      avgMs = state.rollingSpeedWindow.reduce((a, b) => a + b, 0) / state.rollingSpeedWindow.length;
-    } else if (state.speedKmh > 1) {
-      avgMs = state.speedKmh / 3.6;
+  function recomputeRideStats() {
+    const pts = state.trackpoints;
+    if (pts.length === 0) {
+      state.stats = { powerMax: 0, powerAvg: 0, cadMax: 0, cadAvg: 0, speedMaxKmh: 0, speedAvgKmh: 0, movingSec: 0 };
+      return;
     }
-
-    if (avgMs < 0.8) {
-      // Fall back to overall average if we've ridden for a while, otherwise show placeholder
-      if (state.elapsedSec > 10 && state.distanceM > 50) {
-        const overallMs = state.distanceM / state.elapsedSec;
-        const remSec = remM / Math.max(overallMs, 1);
-        return { text: formatDuration(remSec), sub: `Gns · ${formatEtaClock(remSec)}` };
-      }
-      return { text: '--:--', sub: 'Træd i pedalerne' };
+    let pSum = 0;
+    let pMax = 0;
+    let cSum = 0;
+    let cCnt = 0;
+    let cMax = 0;
+    let sSum = 0;
+    let sCnt = 0;
+    let sMax = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const w = Number(p.watts) || 0;
+      const c = Number(p.cadence) || 0;
+      const spKmh = (Number(p.speedMs) || 0) * 3.6;
+      pSum += w;
+      if (w > pMax) pMax = w;
+      if (c > 0) { cSum += c; cCnt++; }
+      if (c > cMax) cMax = c;
+      if (spKmh > 0.5) { sSum += spKmh; sCnt++; }
+      if (spKmh > sMax) sMax = spKmh;
     }
-
-    const remSec = remM / avgMs;
-    return {
-      text: formatDuration(remSec),
-      sub: `${formatEtaClock(remSec)} (${(remM / 1000).toFixed(1)} km)`,
+    state.stats = {
+      powerMax: Math.round(pMax),
+      powerAvg: Math.round(pSum / pts.length),
+      cadMax: Math.round(cMax),
+      cadAvg: cCnt > 0 ? Math.round(cSum / cCnt) : 0,
+      speedMaxKmh: sMax,
+      speedAvgKmh: sCnt > 0 ? sSum / sCnt : 0,
+      movingSec: sCnt,
     };
+  }
+
+  function estimateRemainingSecTerrainAware(remM) {
+    const r = state.route;
+    if (!r || remM <= 5) return 0;
+    const avgP = state.stats.powerAvg;
+    if (!state.useTrainerSpeed && state.trackpoints.length >= 10 && avgP >= 25) {
+      const steps = 40;
+      const stepDist = remM / steps;
+      let totalSec = 0;
+      for (let i = 0; i < steps; i++) {
+        const d = state.distanceM + (i + 0.5) * stepDist;
+        const seg = sampleRouteAt(d);
+        const v = solveSteadySpeedMs(avgP, seg.grade * state.realityFactor, state.massKg);
+        totalSec += stepDist / Math.max(v, 1.5);
+      }
+      return totalSec;
+    }
+    // Fallback: stable overall moving average blended slightly with recent speed
+    const overallMs = state.stats.speedAvgKmh / 3.6;
+    const recentMs = state.rollingSpeedWindow.length > 0
+      ? state.rollingSpeedWindow.reduce((a, b) => a + b, 0) / state.rollingSpeedWindow.length
+      : state.speedKmh / 3.6;
+    let blendedMs = 0;
+    if (overallMs >= 1 && recentMs >= 1) blendedMs = overallMs * 0.8 + recentMs * 0.2;
+    else blendedMs = Math.max(overallMs, recentMs);
+    if (blendedMs < 1.0) return null;
+    return remM / blendedMs;
+  }
+
+  function computeEtaInfo() {
+    if (!state.route) return { text: '--:--', sub: 'No route' };
+    const remM = Math.max(0, state.route.totalDist - state.distanceM);
+    if (remM <= 5) return { text: '00:00', sub: 'Finished!' };
+
+    const nowMs = performance.now();
+    // Recalculate ETA at most once every 2 seconds and smoothly damp jumps
+    if (nowMs - state.lastEtaCalcMs >= 2000 || state.smoothedEtaSec === null) {
+      state.lastEtaCalcMs = nowMs;
+      const rawRem = estimateRemainingSecTerrainAware(remM);
+      if (rawRem === null || !Number.isFinite(rawRem)) {
+        state.etaCache = { text: '--:--', sub: 'Start pedaling' };
+        return state.etaCache;
+      }
+      if (state.smoothedEtaSec === null) {
+        state.smoothedEtaSec = rawRem;
+      } else {
+        // Gentle low-pass damping so sprints/coasts never whip ETA around
+        state.smoothedEtaSec += (rawRem - state.smoothedEtaSec) * 0.18;
+      }
+      // Round smoothly to nearest 15s when > 10 min so the display stays calm
+      const dispSec = state.smoothedEtaSec >= 600
+        ? Math.round(state.smoothedEtaSec / 15) * 15
+        : Math.round(state.smoothedEtaSec);
+      state.etaCache = {
+        text: formatDuration(dispSec),
+        sub: `${formatEtaClock(dispSec)} (${(remM / 1000).toFixed(1)} km)`,
+      };
+    }
+    return state.etaCache;
   }
 
   function tick() {
@@ -1656,7 +1818,7 @@
           state.distanceM = state.route.totalDist;
           if (state.running) {
             pauseSession(true);
-            showToast('Tillykke – du er i mål på ruten!');
+            showToast('Congrats – route complete!');
           }
         }
         updateDerivedPosition();
@@ -1695,6 +1857,7 @@
           });
           el.btnExportFit.disabled = state.trackpoints.length < 5;
           el.btnExportTcx.disabled = state.trackpoints.length < 5;
+          recomputeRideStats();
         }
 
         // Auto-save every 5 seconds
@@ -1719,12 +1882,18 @@
       '#eef2f7';
 
     el.mPower.textContent = state.displayPower;
+    el.mPowerMax.textContent = Math.max(state.stats.powerMax, Math.round(state.rawPower));
+    el.mPowerAvg.textContent = state.stats.powerAvg;
     el.mCadence.textContent = state.cadence;
+    el.mCadMax.textContent = Math.max(state.stats.cadMax, Math.round(state.cadence));
+    el.mCadAvg.textContent = state.stats.cadAvg;
     el.mSpeed.textContent = state.speedKmh.toFixed(1);
-    el.mSpeedSub.textContent = state.useTrainerSpeed && state.connected ? 'km/t (træner)' : 'km/t (virtuel)';
+    el.mSpeedMax.textContent = Math.max(state.stats.speedMaxKmh, state.speedKmh).toFixed(1);
+    el.mSpeedAvg.textContent = state.stats.speedAvgKmh.toFixed(1);
+    el.mSpeedSub.textContent = state.useTrainerSpeed && state.connected ? 'km/h (trainer)' : 'km/h (virtual)';
     el.mGrade.textContent = gradeStr;
     el.mGrade.style.color = gradeColor;
-    el.mAltSub.textContent = state.route ? `Højde: ${Math.round(state.currentElev)} m` : 'Højde: – m';
+    el.mAltSub.textContent = state.route ? `Elev: ${Math.round(state.currentElev)} m` : 'Elev: – m';
 
     const distKm = state.distanceM / 1000;
     const pct = state.route && state.route.totalDist > 0
@@ -1734,8 +1903,8 @@
 
     el.mDist.textContent = distKm.toFixed(2);
     el.mDistSub.textContent = state.route
-      ? `af ${(state.route.totalDist / 1000).toFixed(1)} km · ${pctStr}`
-      : 'ingen rute';
+      ? `of ${(state.route.totalDist / 1000).toFixed(1)} km · ${pctStr}`
+      : 'no route';
 
     if (state.route) {
       el.routePct.textContent = pctStr;
@@ -1748,7 +1917,7 @@
     el.mEta.textContent = eta.text;
     el.mEtaClock.textContent = eta.sub;
 
-    el.elapsedText.textContent = `Tid: ${formatDuration(state.elapsedSec)} · ${state.trackpoints.length} pkt`;
+    el.elapsedText.textContent = `Time: ${formatDuration(state.elapsedSec)} · ${state.trackpoints.length} pts`;
 
     // Update PiP HUD if open
     if (state.pipWin && !state.pipWin.closed) {
@@ -1989,13 +2158,13 @@
         showToast('Pop-up blev blokeret – brug Chrome/Edge for flydende Mini-HUD.');
         return;
       }
-      showToast('Mini-HUD åbnet! Tryk Win+Ctrl+T (PowerToys) for at fastgøre den øverst.');
+      showToast('Mini-HUD opened! Press Win+Ctrl+T (PowerToys) to pin on top.');
     }
 
     state.pipWin = pipWin;
     pipWin.document.open();
     pipWin.document.write(`<!DOCTYPE html>
-<html lang="da">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <title>Suito HUD</title>
@@ -2104,17 +2273,17 @@
 <body>
   <div class="top">
     <div class="stat">
-      <span class="lbl">Watt</span>
+      <span class="lbl">Watts</span>
       <span id="pipPower" class="val watts">0</span>
       <span class="sub"><span id="pipCad">0</span> rpm</span>
     </div>
     <div class="stat">
-      <span class="lbl">Fart</span>
+      <span class="lbl">Speed</span>
       <span id="pipSpeed" class="val">0.0</span>
-      <span class="sub">km/t</span>
+      <span class="sub">km/h</span>
     </div>
     <div class="stat">
-      <span class="lbl">Stigning</span>
+      <span class="lbl">Grade</span>
       <span id="pipGrade" class="val">0.0%</span>
       <span class="sub" id="pipDist">0.0 km</span>
     </div>
@@ -2126,15 +2295,15 @@
     <div class="ctrl">
       <button id="pipPauseBtn">Pause</button>
       <div class="r-row">
-        <button id="pipGDown" title="Lettere gear (pil ned)">−</button>
+        <button id="pipGDown" title="Easier gear (Arrow Down)">−</button>
         <span id="pipGear">G6</span>
-        <button id="pipGUp" title="Tungere gear (pil op)">+</button>
+        <button id="pipGUp" title="Harder gear (Arrow Up)">+</button>
       </div>
     </div>
   </div>
   <div class="chart">
     <canvas id="pipCanvas"></canvas>
-    <div id="pipNoRoute" class="no-route">Ingen GPX-rute valgt</div>
+    <div id="pipNoRoute" class="no-route">No GPX route loaded</div>
   </div>
 </body>
 </html>`);
@@ -2272,13 +2441,13 @@
 
   function exportFit() {
     if (state.trackpoints.length < 5) {
-      showToast('Kør lidt længere først før eksport.');
+      showToast('Ride a bit longer before exporting.');
       return;
     }
     const pts = state.trackpoints;
     const totalDist = pts[pts.length - 1].dist;
     if (totalDist < 100) {
-      showToast('OBS: Under 100 m – Strava kan afvise helt korte test-ture.');
+      showToast('Note: under 100 m – Strava may reject very short test rides.');
     }
 
     const startTs = toFitTimestamp(pts[0].t);
@@ -2465,19 +2634,19 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`Hentede ${filename} (Virtual Ride) – klar til Strava!`);
+    showToast(`Downloaded ${filename} (Virtual Ride) – ready for Strava!`);
   }
 
   // ---- TCX Export (Strava compatible with GPS + Elevation + Watts + Cadence!) ----
   function exportTcx() {
     if (state.trackpoints.length < 5) {
-      showToast('Kør lidt længere først før eksport.');
+      showToast('Ride a bit longer before exporting.');
       return;
     }
     const pts = state.trackpoints;
     const totalDist = pts[pts.length - 1].dist;
     if (totalDist < 100) {
-      showToast('OBS: Under 100 m – Strava kan afvise helt korte test-ture.');
+      showToast('Note: under 100 m – Strava may reject very short test rides.');
     }
 
     const startId = pts[0].t;
@@ -2551,7 +2720,7 @@ ${tpxLines}
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`Hentede ${filename} – klar til Strava Upload!`);
+    showToast(`Downloaded ${filename} – ready for Strava Upload!`);
   }
 
   // ---- Wire up events ----
@@ -2615,7 +2784,7 @@ ${tpxLines}
     if (state.routeRaw) {
       state.route = processRoute(state.routeRaw, state.smoothWindowM);
       el.routeMeta.textContent =
-        `${(state.route.totalDist / 1000).toFixed(1)} km · +${Math.round(state.route.ascent)} m · maks ${Math.round(state.route.maxEle)} m`;
+        `${(state.route.totalDist / 1000).toFixed(1)} km · +${Math.round(state.route.ascent)} m · max ${Math.round(state.route.maxEle)} m`;
       updateDerivedPosition();
       drawAllCharts();
     }
@@ -2628,7 +2797,7 @@ ${tpxLines}
   el.btnReset.addEventListener('click', resetSession);
   el.btnResumeNow.addEventListener('click', () => {
     startSession();
-    showToast('Tur genoptaget – god videre tur!');
+    showToast('Ride resumed – have a great ride!');
   });
   el.btnResumeReset.addEventListener('click', openResetModal);
   el.btnCancelReset.addEventListener('click', closeResetModal);
