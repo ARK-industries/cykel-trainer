@@ -444,6 +444,79 @@
   .demo-bar.show { display: flex; flex-wrap: wrap; }
   .demo-bar input[type="range"] { width: 150px; accent-color: var(--cyan); }
 
+  .resume-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: rgba(52, 211, 153, 0.1);
+    border: 1px solid rgba(52, 211, 153, 0.36);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13px;
+    color: #d1fae5;
+  }
+  .resume-banner.show { display: flex; }
+  .resume-meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #a7f3d0;
+    margin-left: 6px;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 13, 0.72);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 9998;
+  }
+  .modal {
+    width: 100%;
+    max-width: 420px;
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 680;
+    letter-spacing: -0.01em;
+    color: #fecaca;
+  }
+  .modal p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .modal-stats {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: #0d121a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text);
+    white-space: pre-line;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
   .hidden { display: none !important; }
 </style>
 </head>
@@ -461,6 +534,17 @@
       <button id="btnPip" class="pip">Pop ud Mini-HUD</button>
     </div>
   </header>
+
+  <div id="resumeBanner" class="resume-banner">
+    <div>
+      <strong>Gemt tur fundet</strong>
+      <span id="resumeMeta" class="resume-meta"></span>
+    </div>
+    <div class="inline-row" style="gap:8px;">
+      <button id="btnResumeNow" class="primary" style="padding:6px 12px;font-size:12.5px;">Genoptag tur</button>
+      <button id="btnResumeReset" class="danger" style="padding:6px 12px;font-size:12.5px;">Nulstil</button>
+    </div>
+  </div>
 
   <div id="demoBar" class="demo-bar">
     <span><strong>Demo-tilstand</strong> (simulerer watt uden træner)</span>
@@ -557,6 +641,18 @@
 
       <div class="control-group">
         <div class="control-label">
+          <span>Virtuelt gear (piletaster ↑/↓)</span>
+          <span id="gearVal" class="val">G6 / 12 (0.0%)</span>
+        </div>
+        <div class="inline-row">
+          <button id="btnGearDown" style="padding:5px 12px;font-size:14px;">−</button>
+          <input id="gearSlider" type="range" min="1" max="12" step="1" value="6" style="flex:1;" />
+          <button id="btnGearUp" style="padding:5px 12px;font-size:14px;">+</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
           <span>Udglatning (GPX)</span>
           <span id="smoothVal" class="val">120 m</span>
         </div>
@@ -576,14 +672,27 @@
       <span id="savedBadge" class="save-pill"></span>
     </div>
     <div class="inline-row">
-      <button id="btnExportTcx" class="strava" disabled>Download .TCX til Strava</button>
+      <button id="btnExportFit" class="strava" disabled>Download .FIT (Virtual Ride)</button>
+      <button id="btnExportTcx" disabled style="font-size:12px;padding:7px 10px;">.TCX</button>
       <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener" class="btn-link">Åbn Strava Upload ↗</a>
     </div>
   </section>
 
   <div class="footer-note">
-    <strong>Tip til fuldskærms-YouTube:</strong> Tryk på <strong>Pop ud Mini-HUD</strong> i Chrome eller Edge – så får du et lille, flydende altid-øverst vindue med live højdeprofil, watt, stigning og ETA direkte ovenpå videoen.
-    Når turen er færdig, downloader <code>.TCX</code> en fil med GPS-spor, højde, watt og kadence, som du bare trækker ind på Strava Upload.
+    <strong>Tip til fuldskærms-YouTube:</strong> Tryk på <strong>Pop ud Mini-HUD</strong> i Chrome eller Edge – så får du et lille, flydende altid-øverst vindue med live højdeprofil, watt, stigning, gear og ETA direkte ovenpå videoen.
+    Når turen er færdig, downloader <code>.FIT</code> en rigtig <strong>Virtual Ride</strong>-fil (med kort, højde, watt og kadence), så Strava viser kortet uden at forstyrre udendørs KOM-ranglister.
+  </div>
+</div>
+
+<div id="resetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+  <div class="modal">
+    <h2 id="resetModalTitle">Nulstil påbegyndt tur?</h2>
+    <p>Hvis du nulstiller nu, bliver din gemte fremdrift og dine .TCX-punkter slettet permanent.</p>
+    <div id="resetModalStats" class="modal-stats"></div>
+    <div class="modal-actions">
+      <button id="btnCancelReset">Annuller</button>
+      <button id="btnConfirmReset" class="danger">Slet og nulstil</button>
+    </div>
   </div>
 </div>
 
@@ -623,6 +732,7 @@
 
     // Prefs
     realityFactor: 1.0, // 0..1.5
+    virtualGear: 6,     // 1..12 (6 = 0% offset, 1% step per gear)
     massKg: 85,
     useTrainerSpeed: false,
     smoothWindowM: 120,
@@ -697,6 +807,10 @@
 
     realitySlider: $('realitySlider'),
     realityVal: $('realityVal'),
+    gearSlider: $('gearSlider'),
+    gearVal: $('gearVal'),
+    btnGearDown: $('btnGearDown'),
+    btnGearUp: $('btnGearUp'),
     massInput: $('massInput'),
     chkTrainerSpeed: $('chkTrainerSpeed'),
     smoothSlider: $('smoothSlider'),
@@ -706,7 +820,16 @@
     btnReset: $('btnReset'),
     elapsedText: $('elapsedText'),
     savedBadge: $('savedBadge'),
+    btnExportFit: $('btnExportFit'),
     btnExportTcx: $('btnExportTcx'),
+    resumeBanner: $('resumeBanner'),
+    resumeMeta: $('resumeMeta'),
+    btnResumeNow: $('btnResumeNow'),
+    btnResumeReset: $('btnResumeReset'),
+    resetModal: $('resetModal'),
+    resetModalStats: $('resetModalStats'),
+    btnCancelReset: $('btnCancelReset'),
+    btnConfirmReset: $('btnConfirmReset'),
     toast: $('toast'),
   };
 
@@ -754,16 +877,34 @@
     }[c]));
   }
 
+  function virtualGearOffset() {
+    return (state.virtualGear - 6) * 0.01; // 1% grade offset per virtual gear
+  }
+
+  function effectiveTrainerGrade() {
+    const base = state.route ? state.currentGrade * state.realityFactor : 0;
+    return base + virtualGearOffset();
+  }
+
+  function formatGearLabel() {
+    const offPct = virtualGearOffset() * 100;
+    const offStr = offPct === 0 ? '0%' : `${offPct > 0 ? '+' : ''}${offPct.toFixed(0)}%`;
+    return `G${state.virtualGear} / 12 (${offStr})`;
+  }
+
   function loadPrefs() {
     try {
       const p = JSON.parse(localStorage.getItem(STORAGE_KEY_PREFS) || '{}');
       if (typeof p.realityFactor === 'number') state.realityFactor = clamp(p.realityFactor, 0, 1.5);
+      if (typeof p.virtualGear === 'number') state.virtualGear = Math.round(clamp(p.virtualGear, 1, 12));
       if (typeof p.massKg === 'number') state.massKg = clamp(p.massKg, 40, 160);
       if (typeof p.useTrainerSpeed === 'boolean') state.useTrainerSpeed = p.useTrainerSpeed;
       if (typeof p.smoothWindowM === 'number') state.smoothWindowM = clamp(p.smoothWindowM, 20, 300);
     } catch {}
     el.realitySlider.value = Math.round(state.realityFactor * 100);
     el.realityVal.textContent = `${Math.round(state.realityFactor * 100)}%`;
+    el.gearSlider.value = state.virtualGear;
+    el.gearVal.textContent = formatGearLabel();
     el.massInput.value = state.massKg;
     el.chkTrainerSpeed.checked = state.useTrainerSpeed;
     el.smoothSlider.value = state.smoothWindowM;
@@ -774,6 +915,7 @@
     try {
       localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify({
         realityFactor: state.realityFactor,
+        virtualGear: state.virtualGear,
         massKg: state.massKg,
         useTrainerSpeed: state.useTrainerSpeed,
         smoothWindowM: state.smoothWindowM,
@@ -958,7 +1100,7 @@
       applyRoute(raw, true);
       showToast(`Rute indlæst: ${raw.name} (${(state.route.totalDist / 1000).toFixed(1)} km)`);
       if (state.connected && state.running) {
-        sendSimulationGrade(state.currentGrade * state.realityFactor, true);
+        sendSimulationGrade(effectiveTrainerGrade(), true);
       }
     } catch (err) {
       showToast(`Kunne ikke læse GPX: ${err.message}`);
@@ -1196,7 +1338,7 @@
       if (controlPoint) {
         sendRequestControl();
         setTimeout(() => sendStartResume(), 150);
-        setTimeout(() => sendSimulationGrade(state.currentGrade * state.realityFactor, true), 320);
+        setTimeout(() => sendSimulationGrade(effectiveTrainerGrade(), true), 320);
       }
 
       // Auto-start session when connecting so user can just pedal
@@ -1333,6 +1475,7 @@
 
       el.btnStartPause.textContent = 'Fortsæt';
       el.btnStartPause.classList.add('primary');
+      el.btnExportFit.disabled = state.trackpoints.length < 5;
       el.btnExportTcx.disabled = state.trackpoints.length < 5;
       updateSavedBadge(saved.savedAt || Date.now());
       updateDerivedPosition();
@@ -1340,9 +1483,12 @@
       drawAllCharts();
 
       const pctTxt = state.route && state.route.totalDist > 0
-        ? ` (${clamp((state.distanceM / state.route.totalDist) * 100, 0, 100).toFixed(1)}%)`
+        ? ` · ${clamp((state.distanceM / state.route.totalDist) * 100, 0, 100).toFixed(1)}%`
         : '';
-      showToast(`Gemt tur fundet: ${(state.distanceM / 1000).toFixed(2)} km${pctTxt} – tryk Fortsæt!`);
+      const summary = `${(state.distanceM / 1000).toFixed(2)} km${pctTxt} · ${formatDuration(state.elapsedSec)}`;
+      el.resumeMeta.textContent = summary;
+      el.resumeBanner.classList.add('show');
+      showToast(`Gemt tur fundet: ${summary}`);
     } catch (err) {
       console.warn('Could not restore session:', err);
     }
@@ -1353,6 +1499,7 @@
     if (!state.startTimeIso) state.startTimeIso = new Date().toISOString();
     state.running = true;
     state.lastTickMs = performance.now();
+    el.resumeBanner.classList.remove('show');
     el.btnStartPause.textContent = 'Pause';
     el.btnStartPause.classList.remove('primary');
   }
@@ -1365,10 +1512,31 @@
     saveSession(silentSave);
   }
 
-  function resetSession() {
-    if (state.distanceM > 100 || state.trackpoints.length > 30) {
-      if (!confirm('Vil du slette den gemte tur og starte forfra fra 0 km?')) return;
+  function hasProgress() {
+    return state.distanceM > 5 || state.elapsedSec > 3 || state.trackpoints.length >= 2;
+  }
+
+  function openResetModal() {
+    if (!hasProgress()) {
+      performReset();
+      return;
     }
+    const pctTxt = state.route && state.route.totalDist > 0
+      ? ` · ${clamp((state.distanceM / state.route.totalDist) * 100, 0, 100).toFixed(1)}%`
+      : '';
+    const rName = state.route ? `${state.route.name}\n` : '';
+    el.resetModalStats.textContent =
+      `${rName}${(state.distanceM / 1000).toFixed(2)} km${pctTxt} · Tid ${formatDuration(state.elapsedSec)} · ${state.trackpoints.length} pkt`;
+    el.resetModal.classList.remove('hidden');
+  }
+
+  function closeResetModal() {
+    el.resetModal.classList.add('hidden');
+  }
+
+  function performReset() {
+    closeResetModal();
+    el.resumeBanner.classList.remove('show');
     state.running = false;
     state.elapsedSec = 0;
     state.distanceM = 0;
@@ -1383,12 +1551,17 @@
     state.speedKmh = 0;
     el.btnStartPause.textContent = 'Start';
     el.btnStartPause.classList.add('primary');
+    el.btnExportFit.disabled = true;
     el.btnExportTcx.disabled = true;
     clearSavedSession();
     updateDerivedPosition();
     renderMetrics();
     drawAllCharts();
     showToast('Tur nulstillet');
+  }
+
+  function resetSession() {
+    openResetModal();
   }
 
   // ---- Derived position & main tick ----
@@ -1500,9 +1673,9 @@
           if (state.rollingSpeedWindow.length > 80) state.rollingSpeedWindow.shift(); // ~20s at 4Hz
         }
 
-        // Send grade to Elite Suito
-        if (state.connected && state.route) {
-          sendSimulationGrade(gradeEff, false);
+        // Send grade (route grade * reality + virtual gear offset) to Elite Suito
+        if (state.connected && (state.route || state.virtualGear !== 6)) {
+          sendSimulationGrade(effectiveTrainerGrade(), false);
         }
 
         // Record trackpoint once per second
@@ -1520,6 +1693,7 @@
             cadence: Math.round(state.cadence),
             speedMs,
           });
+          el.btnExportFit.disabled = state.trackpoints.length < 5;
           el.btnExportTcx.disabled = state.trackpoints.length < 5;
         }
 
@@ -1594,7 +1768,7 @@
         : `${distKm.toFixed(1)} km`);
       set('pipEta', eta.text);
       set('pipEtaClock', eta.sub.replace(/ \(.*\)$/, ''));
-      set('pipReality', `${Math.round(state.realityFactor * 100)}%`);
+      set('pipGear', `G${state.virtualGear}`);
       const pBtn = pd.getElementById('pipPauseBtn');
       if (pBtn) pBtn.textContent = state.running ? 'Pause' : 'Start';
     }
@@ -1952,9 +2126,9 @@
     <div class="ctrl">
       <button id="pipPauseBtn">Pause</button>
       <div class="r-row">
-        <button id="pipRDown" title="Lettere modstand">-</button>
-        <span id="pipReality">100%</span>
-        <button id="pipRUp" title="Hårdere modstand">+</button>
+        <button id="pipGDown" title="Lettere gear (pil ned)">−</button>
+        <span id="pipGear">G6</span>
+        <button id="pipGUp" title="Tungere gear (pil op)">+</button>
       </div>
     </div>
   </div>
@@ -1971,14 +2145,18 @@
     if (noRoute) noRoute.style.display = state.route ? 'none' : 'flex';
 
     pipWin.document.getElementById('pipPauseBtn').addEventListener('click', () => {
-      if (state.running) pauseSession();
+      if (state.running) pauseSession(false);
       else startSession();
     });
-    pipWin.document.getElementById('pipRDown').addEventListener('click', () => {
-      setReality(state.realityFactor - 0.1);
+    pipWin.document.getElementById('pipGDown').addEventListener('click', () => {
+      setVirtualGear(state.virtualGear - 1);
     });
-    pipWin.document.getElementById('pipRUp').addEventListener('click', () => {
-      setReality(state.realityFactor + 0.1);
+    pipWin.document.getElementById('pipGUp').addEventListener('click', () => {
+      setVirtualGear(state.virtualGear + 1);
+    });
+    pipWin.document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp') { e.preventDefault(); setVirtualGear(state.virtualGear + 1); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); setVirtualGear(state.virtualGear - 1); }
     });
 
     pipWin.addEventListener('pagehide', () => {
@@ -1990,15 +2168,304 @@
     drawAllCharts();
   }
 
+  function setVirtualGear(g) {
+    state.virtualGear = Math.round(clamp(g, 1, 12));
+    el.gearSlider.value = state.virtualGear;
+    el.gearVal.textContent = formatGearLabel();
+    savePrefs();
+    renderMetrics();
+    if (state.connected) {
+      sendSimulationGrade(effectiveTrainerGrade(), true);
+    }
+  }
+
   function setReality(val) {
     state.realityFactor = clamp(Math.round(val * 20) / 20, 0, 1.5);
     const pct = Math.round(state.realityFactor * 100);
     el.realitySlider.value = pct;
     el.realityVal.textContent = `${pct}%`;
     savePrefs();
-    if (state.connected && state.route) {
-      sendSimulationGrade(state.currentGrade * state.realityFactor, true);
+    if (state.connected) {
+      sendSimulationGrade(effectiveTrainerGrade(), true);
     }
+  }
+
+  // ---- FIT Binary Export (Strava Virtual Ride with map + watts + cadence!) ----
+  const FIT_CRC_TABLE = [
+    0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401,
+    0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400
+  ];
+  const FIT_EPOCH_UNIX = 631065600; // 1989-12-31T00:00:00Z
+  const SEMICIRCLE_FACTOR = 2147483648 / 180; // 2^31 / 180
+
+  function fitCrc(bytes, start = 0, end = bytes.length) {
+    let crc = 0;
+    for (let i = start; i < end; i++) {
+      const b = bytes[i];
+      let tmp = FIT_CRC_TABLE[crc & 0xF];
+      crc = ((crc >> 4) & 0x0FFF) ^ tmp ^ FIT_CRC_TABLE[b & 0xF];
+      tmp = FIT_CRC_TABLE[crc & 0xF];
+      crc = ((crc >> 4) & 0x0FFF) ^ tmp ^ FIT_CRC_TABLE[(b >> 4) & 0xF];
+    }
+    return crc & 0xFFFF;
+  }
+
+  function toFitTimestamp(isoStr) {
+    const ms = Date.parse(isoStr);
+    if (!Number.isFinite(ms)) return 0;
+    return Math.max(0, Math.round(ms / 1000) - FIT_EPOCH_UNIX);
+  }
+
+  class FitWriter {
+    constructor() {
+      this.bytes = [];
+    }
+    u8(v) { this.bytes.push(v & 0xFF); }
+    u16(v) { const n = Math.round(v) & 0xFFFF; this.bytes.push(n & 0xFF, (n >> 8) & 0xFF); }
+    u32(v) {
+      const n = Math.round(v) >>> 0;
+      this.bytes.push(n & 0xFF, (n >> 8) & 0xFF, (n >> 16) & 0xFF, (n >> 24) & 0xFF);
+    }
+    s32(v) {
+      const n = Math.round(v) | 0;
+      this.bytes.push(n & 0xFF, (n >> 8) & 0xFF, (n >> 16) & 0xFF, (n >> 24) & 0xFF);
+    }
+    defineMessage(localNum, globalNum, fields) {
+      // Definition header: 0x40 | localNum (little-endian arch = 0)
+      this.u8(0x40 | (localNum & 0x0F));
+      this.u8(0); // reserved
+      this.u8(0); // little-endian
+      this.u16(globalNum);
+      this.u8(fields.length);
+      for (const [fieldNum, size, baseType] of fields) {
+        this.u8(fieldNum);
+        this.u8(size);
+        this.u8(baseType);
+      }
+    }
+    dataHeader(localNum) {
+      this.u8(localNum & 0x0F);
+    }
+    build() {
+      const data = new Uint8Array(this.bytes);
+      const header = new Uint8Array(14);
+      const hView = new DataView(header.buffer);
+      header[0] = 14;        // header size
+      header[1] = 0x10;      // protocol v1.0
+      hView.setUint16(2, 2140, true); // profile version
+      hView.setUint32(4, data.length, true);
+      header[8] = 0x2E;      // '.'
+      header[9] = 0x46;      // 'F'
+      header[10] = 0x49;     // 'I'
+      header[11] = 0x54;     // 'T'
+      hView.setUint16(12, fitCrc(header, 0, 12), true);
+
+      const out = new Uint8Array(14 + data.length + 2);
+      out.set(header, 0);
+      out.set(data, 14);
+      const fileCrc = fitCrc(out, 0, 14 + data.length);
+      out[14 + data.length] = fileCrc & 0xFF;
+      out[14 + data.length + 1] = (fileCrc >> 8) & 0xFF;
+      return out;
+    }
+  }
+
+  function exportFit() {
+    if (state.trackpoints.length < 5) {
+      showToast('Kør lidt længere først før eksport.');
+      return;
+    }
+    const pts = state.trackpoints;
+    const totalDist = pts[pts.length - 1].dist;
+    if (totalDist < 100) {
+      showToast('OBS: Under 100 m – Strava kan afvise helt korte test-ture.');
+    }
+
+    const startTs = toFitTimestamp(pts[0].t);
+    const endTs = Math.max(startTs + 1, toFitTimestamp(pts[pts.length - 1].t));
+    const totalSec = Math.max(1, state.elapsedSec);
+    const avgSpeedMs = totalDist / totalSec;
+    const maxSpeedMs = pts.reduce((m, p) => Math.max(m, p.speedMs || 0), 0);
+    const avgWatts = Math.round(pts.reduce((s, p) => s + (p.watts || 0), 0) / pts.length);
+    const maxWatts = Math.round(pts.reduce((m, p) => Math.max(m, p.watts || 0), 0));
+    const cadPts = pts.filter((p) => p.cadence > 0);
+    const avgCad = cadPts.length > 0 ? Math.round(cadPts.reduce((s, p) => s + p.cadence, 0) / cadPts.length) : 0xFF;
+    const maxCad = cadPts.length > 0 ? Math.round(cadPts.reduce((m, p) => Math.max(m, p.cadence), 0)) : 0xFF;
+    const calories = Math.round((avgWatts * totalSec) / 1000 * 0.96);
+
+    const w = new FitWriter();
+
+    // 0: file_id (type=4 activity, manufacturer=255 dev, product=1)
+    w.defineMessage(0, 0, [
+      [0, 1, 0x00], // type
+      [1, 2, 0x84], // manufacturer
+      [2, 2, 0x84], // product
+      [3, 4, 0x8C], // serial_number
+      [4, 4, 0x86], // time_created
+    ]);
+    w.dataHeader(0);
+    w.u8(4);
+    w.u16(255);
+    w.u16(1);
+    w.u32(100001);
+    w.u32(startTs);
+
+    // 1: event (timer start)
+    w.defineMessage(1, 21, [
+      [253, 4, 0x86], // timestamp
+      [0, 1, 0x00],   // event = 0 (timer)
+      [1, 1, 0x00],   // event_type (0=start, 4=stop_all)
+    ]);
+    w.dataHeader(1);
+    w.u32(startTs);
+    w.u8(0);
+    w.u8(0);
+
+    // 2: record (global 20)
+    w.defineMessage(2, 20, [
+      [253, 4, 0x86], // timestamp
+      [0, 4, 0x85],   // position_lat (sint32 semicircles)
+      [1, 4, 0x85],   // position_long (sint32 semicircles)
+      [2, 2, 0x84],   // altitude (scale 5, offset 500)
+      [4, 1, 0x02],   // cadence (uint8)
+      [5, 4, 0x86],   // distance (scale 100)
+      [6, 2, 0x84],   // speed (scale 1000)
+      [7, 2, 0x84],   // power (uint16)
+    ]);
+
+    let lastTs = startTs;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      let ts = toFitTimestamp(p.t);
+      if (i > 0 && ts <= lastTs) ts = lastTs + 1;
+      lastTs = ts;
+      const hasPos = p.lat !== null && p.lon !== null && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+      const latSemi = hasPos ? Math.round(p.lat * SEMICIRCLE_FACTOR) : 0x7FFFFFFF;
+      const lonSemi = hasPos ? Math.round(p.lon * SEMICIRCLE_FACTOR) : 0x7FFFFFFF;
+      const eleRaw = Number.isFinite(p.ele) ? clamp(Math.round((p.ele + 500) * 5), 0, 0xFFFE) : 0xFFFF;
+      const cadRaw = p.cadence > 0 ? clamp(Math.round(p.cadence), 0, 254) : 0xFF;
+      const distRaw = Math.max(0, Math.round(p.dist * 100));
+      const spdRaw = clamp(Math.round((Number.isFinite(p.speedMs) ? p.speedMs : 0) * 1000), 0, 0xFFFE);
+      const pwrRaw = clamp(Math.round(p.watts || 0), 0, 0xFFFE);
+
+      w.dataHeader(2);
+      w.u32(ts);
+      w.s32(latSemi);
+      w.s32(lonSemi);
+      w.u16(eleRaw);
+      w.u8(cadRaw);
+      w.u32(distRaw);
+      w.u16(spdRaw);
+      w.u16(pwrRaw);
+    }
+
+    const finalTs = Math.max(endTs, lastTs);
+
+    // event: timer stop_all
+    w.dataHeader(1);
+    w.u32(finalTs);
+    w.u8(0);
+    w.u8(4);
+
+    // 3: lap (global 19)
+    w.defineMessage(3, 19, [
+      [253, 4, 0x86], // timestamp
+      [2, 4, 0x86],   // start_time
+      [7, 4, 0x86],   // total_elapsed_time (ms)
+      [8, 4, 0x86],   // total_timer_time (ms)
+      [9, 4, 0x86],   // total_distance (cm)
+      [11, 2, 0x84],  // total_calories
+      [13, 2, 0x84],  // avg_speed (mm/s)
+      [14, 2, 0x84],  // max_speed (mm/s)
+      [17, 1, 0x02],  // avg_cadence
+      [18, 1, 0x02],  // max_cadence
+      [19, 2, 0x84],  // avg_power
+      [20, 2, 0x84],  // max_power
+    ]);
+    w.dataHeader(3);
+    w.u32(finalTs);
+    w.u32(startTs);
+    w.u32(Math.round(totalSec * 1000));
+    w.u32(Math.round(totalSec * 1000));
+    w.u32(Math.round(totalDist * 100));
+    w.u16(calories);
+    w.u16(clamp(Math.round(avgSpeedMs * 1000), 0, 0xFFFE));
+    w.u16(clamp(Math.round(maxSpeedMs * 1000), 0, 0xFFFE));
+    w.u8(avgCad);
+    w.u8(maxCad);
+    w.u16(avgWatts);
+    w.u16(maxWatts);
+
+    // 4: session (global 18) — sport=2 (cycling), sub_sport=58 (virtual_activity)!
+    w.defineMessage(4, 18, [
+      [253, 4, 0x86], // timestamp
+      [2, 4, 0x86],   // start_time
+      [5, 1, 0x00],   // sport = 2 (cycling)
+      [6, 1, 0x00],   // sub_sport = 58 (virtual_activity)
+      [7, 4, 0x86],   // total_elapsed_time (ms)
+      [8, 4, 0x86],   // total_timer_time (ms)
+      [9, 4, 0x86],   // total_distance (cm)
+      [11, 2, 0x84],  // total_calories
+      [14, 2, 0x84],  // avg_speed (mm/s)
+      [15, 2, 0x84],  // max_speed (mm/s)
+      [18, 1, 0x02],  // avg_cadence
+      [19, 1, 0x02],  // max_cadence
+      [20, 2, 0x84],  // avg_power
+      [21, 2, 0x84],  // max_power
+      [25, 2, 0x84],  // first_lap_index
+      [26, 2, 0x84],  // num_laps
+    ]);
+    w.dataHeader(4);
+    w.u32(finalTs);
+    w.u32(startTs);
+    w.u8(2);  // cycling
+    w.u8(58); // virtual_activity
+    w.u32(Math.round(totalSec * 1000));
+    w.u32(Math.round(totalSec * 1000));
+    w.u32(Math.round(totalDist * 100));
+    w.u16(calories);
+    w.u16(clamp(Math.round(avgSpeedMs * 1000), 0, 0xFFFE));
+    w.u16(clamp(Math.round(maxSpeedMs * 1000), 0, 0xFFFE));
+    w.u8(avgCad);
+    w.u8(maxCad);
+    w.u16(avgWatts);
+    w.u16(maxWatts);
+    w.u16(0);
+    w.u16(1);
+
+    // 5: activity (global 34)
+    w.defineMessage(5, 34, [
+      [253, 4, 0x86], // timestamp
+      [0, 4, 0x86],   // total_timer_time (ms)
+      [1, 2, 0x84],   // num_sessions
+      [2, 1, 0x00],   // type = 0 (manual)
+      [3, 1, 0x00],   // event = 26 (activity)
+      [4, 1, 0x00],   // event_type = 1 (stop)
+    ]);
+    w.dataHeader(5);
+    w.u32(finalTs);
+    w.u32(Math.round(totalSec * 1000));
+    w.u16(1);
+    w.u8(0);
+    w.u8(26);
+    w.u8(1);
+
+    const bytes = w.build();
+    const routeLabel = state.route ? state.route.name : 'suito-virtual-ride';
+    const slug = routeLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tur';
+    const day = new Date().toISOString().slice(0, 10);
+    const filename = `${slug}-${day}.fit`;
+
+    const blob = new Blob([bytes], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Hentede ${filename} (Virtual Ride) – klar til Strava!`);
   }
 
   // ---- TCX Export (Strava compatible with GPS + Elevation + Watts + Cadence!) ----
@@ -2127,6 +2594,11 @@ ${tpxLines}
   el.realitySlider.addEventListener('input', () => {
     setReality(parseInt(el.realitySlider.value, 10) / 100);
   });
+  el.gearSlider.addEventListener('input', () => {
+    setVirtualGear(parseInt(el.gearSlider.value, 10));
+  });
+  el.btnGearDown.addEventListener('click', () => setVirtualGear(state.virtualGear - 1));
+  el.btnGearUp.addEventListener('click', () => setVirtualGear(state.virtualGear + 1));
   el.massInput.addEventListener('change', () => {
     state.massKg = clamp(parseFloat(el.massInput.value) || 85, 40, 160);
     el.massInput.value = state.massKg;
@@ -2154,6 +2626,26 @@ ${tpxLines}
     else startSession();
   });
   el.btnReset.addEventListener('click', resetSession);
+  el.btnResumeNow.addEventListener('click', () => {
+    startSession();
+    showToast('Tur genoptaget – god videre tur!');
+  });
+  el.btnResumeReset.addEventListener('click', openResetModal);
+  el.btnCancelReset.addEventListener('click', closeResetModal);
+  el.btnConfirmReset.addEventListener('click', performReset);
+  el.resetModal.addEventListener('click', (e) => {
+    if (e.target === el.resetModal) closeResetModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !el.resetModal.classList.contains('hidden')) {
+      closeResetModal();
+      return;
+    }
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowUp') { e.preventDefault(); setVirtualGear(state.virtualGear + 1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setVirtualGear(state.virtualGear - 1); }
+  });
+  el.btnExportFit.addEventListener('click', exportFit);
   el.btnExportTcx.addEventListener('click', exportTcx);
 
   window.addEventListener('resize', drawAllCharts);
