@@ -567,6 +567,78 @@
   }
 
   .hidden { display: none !important; }
+
+  /* Mode Switcher */
+  .mode-switch {
+    display: inline-flex;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+    align-self: flex-start;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .mode-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .mode-btn.active {
+    background: var(--panel-2);
+    color: var(--text);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  /* Workout selector & controls */
+  select.workout-select {
+    background: #0d121a;
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    min-width: 210px;
+  }
+  select.workout-select:focus { outline: 2px solid rgba(52,211,153,0.45); outline-offset: 1px; }
+
+  .iv-badge {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56,189,248,0.16);
+    border: 1px solid rgba(56,189,248,0.32);
+    color: #7dd3fc;
+  }
+
+  .zone-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .zone-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
 </style>
 </head>
 <body>
@@ -583,6 +655,11 @@
       <button id="btnPip" class="pip">Pop out Mini-HUD</button>
     </div>
   </header>
+
+  <div class="mode-switch" role="tablist" aria-label="Training mode">
+    <button id="modeRouteBtn" class="mode-btn active" role="tab" aria-selected="true">Route Mode (GPX)</button>
+    <button id="modeIntervalBtn" class="mode-btn" role="tab" aria-selected="false">Interval Mode</button>
+  </div>
 
   <div id="resumeBanner" class="resume-banner">
     <div>
@@ -640,24 +717,24 @@
       </div>
     </div>
     <div class="metric">
-      <span class="metric-label">Grade</span>
+      <span id="mSlot4Label" class="metric-label">Grade</span>
       <span id="mGrade" class="metric-value">0.0%</span>
       <span id="mAltSub" class="metric-sub">Elev: – m</span>
     </div>
     <div class="metric">
-      <span class="metric-label">Distance</span>
+      <span id="mSlot5Label" class="metric-label">Distance</span>
       <span id="mDist" class="metric-value">0.00</span>
       <span id="mDistSub" class="metric-sub">of – km</span>
     </div>
     <div class="metric eta-card">
-      <span class="metric-label">ETA</span>
+      <span id="mSlot6Label" class="metric-label">ETA</span>
       <span id="mEta" class="metric-value">--:--</span>
       <span id="mEtaClock" class="metric-sub">No route</span>
     </div>
   </section>
 
   <!-- Route / Elevation Profile -->
-  <section class="card">
+  <section id="routeCard" class="card">
     <div class="route-header">
       <div class="route-title">
         <span id="routeName">No GPX route selected</span>
@@ -681,8 +758,38 @@
     </div>
   </section>
 
-  <!-- Settings & Controls -->
-  <section class="card">
+  <!-- Interval Workout Card -->
+  <section id="intervalCard" class="card hidden">
+    <div class="route-header">
+      <div class="route-title">
+        <select id="workoutSelect" class="workout-select" aria-label="Select workout"></select>
+        <span id="ivPct" class="pct-badge">0.0%</span>
+        <span id="ivBlockBadge" class="iv-badge">Ready</span>
+      </div>
+      <div class="inline-row">
+        <span id="ivMeta" class="route-meta"></span>
+        <button id="btnPrevBlock" style="padding:6px 10px;font-size:12px;" title="Previous interval">⏮ Prev</button>
+        <button id="btnNextBlock" style="padding:6px 10px;font-size:12px;" title="Skip to next interval">Next ⏭</button>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="ivCanvas"></canvas>
+      <div id="ivTooltip" class="chart-tooltip"></div>
+    </div>
+
+    <div class="zone-legend">
+      <span><span class="zone-dot" style="background:#64748b"></span>Z1 Recovery</span>
+      <span><span class="zone-dot" style="background:#38bdf8"></span>Z2 Endurance</span>
+      <span><span class="zone-dot" style="background:#34d399"></span>Z3 Tempo / Sweet Spot</span>
+      <span><span class="zone-dot" style="background:#f59e0b"></span>Z4 Threshold</span>
+      <span><span class="zone-dot" style="background:#fb923c"></span>Z5 VO2 Max</span>
+      <span><span class="zone-dot" style="background:#f87171"></span>Z6 Anaerobic</span>
+    </div>
+  </section>
+
+  <!-- Settings & Controls (Route Mode) -->
+  <section id="routeControlsCard" class="card">
     <div class="controls">
       <div class="control-group">
         <div class="control-label">
@@ -724,6 +831,43 @@
           <span id="smoothVal" class="val">120 m</span>
         </div>
         <input id="smoothSlider" type="range" min="20" max="300" step="20" value="120" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings & Controls (Interval Mode) -->
+  <section id="intervalControlsCard" class="card hidden">
+    <div class="controls">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Your FTP</span>
+          <span class="val">Watts</span>
+        </div>
+        <div class="inline-row">
+          <input id="ftpInput" type="number" min="80" max="500" step="5" value="220" />
+          <label class="toggle">
+            <input id="chkErgMode" type="checkbox" checked />
+            ERG mode (auto-hold target watts)
+          </label>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Intensity bias</span>
+          <span id="biasVal" class="val">100%</span>
+        </div>
+        <input id="biasSlider" type="range" min="75" max="125" step="5" value="100" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Pure tracking tip</span>
+          <span class="val">Free / ERG</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.4;">
+          Turn <strong>ERG off</strong> to track intervals manually in your own gear, or leave <strong>ERG on</strong> so the Suito holds target watts automatically.
+        </div>
       </div>
     </div>
   </section>
@@ -781,6 +925,9 @@
 
   // ---- State ----
   const state = {
+    // Mode: 'route' | 'interval'
+    mode: 'route',
+
     // Connection
     device: null,
     server: null,
@@ -803,6 +950,12 @@
     massKg: 85,
     useTrainerSpeed: false,
     smoothWindowM: 120,
+    ftpWatts: 220,
+    ergEnabled: true,
+    intensityBias: 1.0,
+    selectedWorkoutId: 'sweetspot',
+    lastSentTargetW: null,
+    lastTargetSentAt: 0,
 
     // Live readings
     rawPower: 0,
@@ -849,6 +1002,27 @@
       movingSec: 0,
     },
 
+    // Separate Interval Mode session state (never overwrites Route Mode save!)
+    iv: {
+      running: false,
+      elapsedSec: 0,
+      distanceM: 0,
+      startTimeIso: null,
+      lastTickMs: null,
+      lastRecordSec: -1,
+      trackpoints: [],
+      stats: {
+        powerMax: 0,
+        powerAvg: 0,
+        cadMax: 0,
+        cadAvg: 0,
+        speedMaxKmh: 0,
+        speedAvgKmh: 0,
+        movingSec: 0,
+      },
+      lastSaveMs: 0,
+    },
+
     // PiP
     pipWin: null,
     pipCanvas: null,
@@ -883,6 +1057,28 @@
     mDistSub: $('mDistSub'),
     mEta: $('mEta'),
     mEtaClock: $('mEtaClock'),
+
+    modeRouteBtn: $('modeRouteBtn'),
+    modeIntervalBtn: $('modeIntervalBtn'),
+    mSlot4Label: $('mSlot4Label'),
+    mSlot5Label: $('mSlot5Label'),
+    mSlot6Label: $('mSlot6Label'),
+    routeCard: $('routeCard'),
+    routeControlsCard: $('routeControlsCard'),
+    intervalCard: $('intervalCard'),
+    intervalControlsCard: $('intervalControlsCard'),
+    workoutSelect: $('workoutSelect'),
+    ivPct: $('ivPct'),
+    ivBlockBadge: $('ivBlockBadge'),
+    ivMeta: $('ivMeta'),
+    btnPrevBlock: $('btnPrevBlock'),
+    btnNextBlock: $('btnNextBlock'),
+    ivCanvas: $('ivCanvas'),
+    ivTooltip: $('ivTooltip'),
+    ftpInput: $('ftpInput'),
+    chkErgMode: $('chkErgMode'),
+    biasSlider: $('biasSlider'),
+    biasVal: $('biasVal'),
 
     routeName: $('routeName'),
     routePct: $('routePct'),
@@ -989,6 +1185,10 @@
       if (typeof p.massKg === 'number') state.massKg = clamp(p.massKg, 40, 160);
       if (typeof p.useTrainerSpeed === 'boolean') state.useTrainerSpeed = p.useTrainerSpeed;
       if (typeof p.smoothWindowM === 'number') state.smoothWindowM = clamp(p.smoothWindowM, 20, 300);
+      if (typeof p.ftpWatts === 'number') state.ftpWatts = Math.round(clamp(p.ftpWatts, 80, 500));
+      if (typeof p.ergEnabled === 'boolean') state.ergEnabled = p.ergEnabled;
+      if (typeof p.intensityBias === 'number') state.intensityBias = clamp(p.intensityBias, 0.75, 1.25);
+      if (typeof p.selectedWorkoutId === 'string') state.selectedWorkoutId = p.selectedWorkoutId;
     } catch {}
     el.realitySlider.value = Math.round(state.realityFactor * 100);
     el.realityVal.textContent = `${Math.round(state.realityFactor * 100)}%`;
@@ -998,6 +1198,10 @@
     el.chkTrainerSpeed.checked = state.useTrainerSpeed;
     el.smoothSlider.value = state.smoothWindowM;
     el.smoothVal.textContent = `${state.smoothWindowM} m`;
+    el.ftpInput.value = state.ftpWatts;
+    el.chkErgMode.checked = state.ergEnabled;
+    el.biasSlider.value = Math.round(state.intensityBias * 100);
+    el.biasVal.textContent = `${Math.round(state.intensityBias * 100)}%`;
   }
 
   function savePrefs() {
@@ -1008,8 +1212,162 @@
         massKg: state.massKg,
         useTrainerSpeed: state.useTrainerSpeed,
         smoothWindowM: state.smoothWindowM,
+        ftpWatts: state.ftpWatts,
+        ergEnabled: state.ergEnabled,
+        intensityBias: state.intensityBias,
+        selectedWorkoutId: state.selectedWorkoutId,
       }));
     } catch {}
+  }
+
+  // ---- Standard Interval Workout Library (% of FTP) ----
+  function makeWorkouts() {
+    const r = (reps, workDur, workPct, workName, restDur, restPct, restName = 'Recovery') => {
+      const out = [];
+      for (let i = 1; i <= reps; i++) {
+        out.push({ name: `${workName} ${i}/${reps}`, dur: workDur, pct: workPct });
+        if (restDur > 0 && i < reps) {
+          out.push({ name: restName, dur: restDur, pct: restPct });
+        }
+      }
+      return out;
+    };
+
+    const rampSteps = [];
+    for (let pct = 0.60; pct <= 1.561; pct += 0.08) {
+      rampSteps.push({ name: `Ramp ${Math.round(pct * 100)}%`, dur: 60, pct: Number(pct.toFixed(2)) });
+    }
+
+    return [
+      {
+        id: 'recovery',
+        name: 'Warmup / Recovery (20 min)',
+        blocks: [
+          { name: 'Easy spin', dur: 300, pct: 0.50 },
+          { name: 'Light endurance', dur: 600, pct: 0.62 },
+          { name: 'Cooldown', dur: 300, pct: 0.48 },
+        ],
+      },
+      {
+        id: 'sweetspot',
+        name: 'Sweet Spot 2×12 (38 min)',
+        blocks: [
+          { name: 'Warmup', dur: 300, pct: 0.55 },
+          { name: 'Sweet Spot 1/2', dur: 720, pct: 0.88 },
+          { name: 'Recovery', dur: 240, pct: 0.55 },
+          { name: 'Sweet Spot 2/2', dur: 720, pct: 0.90 },
+          { name: 'Cooldown', dur: 300, pct: 0.50 },
+        ],
+      },
+      {
+        id: 'hiit4x4',
+        name: 'Classic 4×4 HIIT (35 min)',
+        blocks: [
+          { name: 'Warmup', dur: 360, pct: 0.55 },
+          ...r(4, 240, 1.10, 'VO2 Work', 180, 0.50, 'Easy spin'),
+          { name: 'Cooldown', dur: 240, pct: 0.50 },
+        ],
+      },
+      {
+        id: 'vo2_3030',
+        name: '30/30 VO2 Max (28 min)',
+        blocks: [
+          { name: 'Warmup', dur: 360, pct: 0.55 },
+          ...r(6, 30, 1.25, 'Set 1 Hard', 30, 0.50, 'Float'),
+          { name: 'Set recovery', dur: 240, pct: 0.50 },
+          ...r(6, 30, 1.25, 'Set 2 Hard', 30, 0.50, 'Float'),
+          { name: 'Cooldown', dur: 240, pct: 0.48 },
+        ],
+      },
+      {
+        id: 'overunder',
+        name: 'Over-Unders 3×6 (38 min)',
+        blocks: [
+          { name: 'Warmup', dur: 360, pct: 0.55 },
+          { name: 'Under 1/3', dur: 120, pct: 0.95 }, { name: 'Over 1/3', dur: 60, pct: 1.05 },
+          { name: 'Under 1/3', dur: 120, pct: 0.95 }, { name: 'Over 1/3', dur: 60, pct: 1.05 },
+          { name: 'Recovery', dur: 240, pct: 0.50 },
+          { name: 'Under 2/3', dur: 120, pct: 0.95 }, { name: 'Over 2/3', dur: 60, pct: 1.05 },
+          { name: 'Under 2/3', dur: 120, pct: 0.95 }, { name: 'Over 2/3', dur: 60, pct: 1.05 },
+          { name: 'Recovery', dur: 240, pct: 0.50 },
+          { name: 'Under 3/3', dur: 120, pct: 0.95 }, { name: 'Over 3/3', dur: 60, pct: 1.05 },
+          { name: 'Under 3/3', dur: 120, pct: 0.95 }, { name: 'Over 3/3', dur: 60, pct: 1.05 },
+          { name: 'Cooldown', dur: 300, pct: 0.48 },
+        ],
+      },
+      {
+        id: 'ramp',
+        name: 'FTP Ramp Test (23 min)',
+        blocks: [
+          { name: 'Warmup', dur: 300, pct: 0.50 },
+          ...rampSteps,
+          { name: 'Cooldown', dur: 300, pct: 0.45 },
+        ],
+      },
+    ];
+  }
+
+  const WORKOUTS = makeWorkouts();
+  WORKOUTS.forEach((w) => {
+    let t = 0;
+    w.blocks = w.blocks.map((b) => {
+      const start = t;
+      t += b.dur;
+      return { ...b, start, end: t };
+    });
+    w.totalDur = t;
+  });
+
+  function getActiveWorkout() {
+    return WORKOUTS.find((w) => w.id === state.selectedWorkoutId) || WORKOUTS[1];
+  }
+
+  function zoneColorForPct(pct) {
+    if (pct < 0.56) return '#64748b'; // Z1
+    if (pct < 0.76) return '#38bdf8'; // Z2
+    if (pct < 0.91) return '#34d399'; // Z3 / Sweet Spot
+    if (pct < 1.06) return '#f59e0b'; // Z4
+    if (pct < 1.21) return '#fb923c'; // Z5
+    return '#f87171';                 // Z6
+  }
+
+  function getIntervalStatus(elapsedSec) {
+    const w = getActiveWorkout();
+    const clamped = clamp(elapsedSec, 0, w.totalDur);
+    let idx = w.blocks.length - 1;
+    for (let i = 0; i < w.blocks.length; i++) {
+      if (clamped < w.blocks[i].end) {
+        idx = i;
+        break;
+      }
+    }
+    const blk = w.blocks[idx];
+    const targetWatts = Math.round(state.ftpWatts * blk.pct * state.intensityBias);
+    const blockRemSec = Math.max(0, blk.end - clamped);
+    const totalRemSec = Math.max(0, w.totalDur - clamped);
+    const progress = w.totalDur > 0 ? clamped / w.totalDur : 0;
+    return { workout: w, idx, block: blk, targetWatts, blockRemSec, totalRemSec, progress };
+  }
+
+  function populateWorkoutSelect() {
+    el.workoutSelect.innerHTML = '';
+    for (const w of WORKOUTS) {
+      const opt = document.createElement('option');
+      opt.value = w.id;
+      opt.textContent = w.name;
+      el.workoutSelect.appendChild(opt);
+    }
+    if (!WORKOUTS.some((w) => w.id === state.selectedWorkoutId)) {
+      state.selectedWorkoutId = WORKOUTS[1].id;
+    }
+    el.workoutSelect.value = state.selectedWorkoutId;
+    updateWorkoutMeta();
+  }
+
+  function updateWorkoutMeta() {
+    const w = getActiveWorkout();
+    const maxPct = w.blocks.reduce((m, b) => Math.max(m, b.pct), 0);
+    el.ivMeta.textContent = `${formatDuration(w.totalDur)} · ${w.blocks.length} blocks · peak ${Math.round(state.ftpWatts * maxPct * state.intensityBias)} W`;
   }
 
   // ---- GPX parsing & smoothing ----
@@ -1297,6 +1655,21 @@
     enqueueGattWrite(new Uint8Array([0x07]));
   }
 
+  function sendTargetPower(watts, force = false) {
+    if (!state.connected || !state.controlPointChar) return;
+    const now = performance.now();
+    const w = Math.round(clamp(watts, 0, 1500));
+    if (!force && state.lastSentTargetW === w && now - state.lastTargetSentAt < 3000) return;
+    if (!force && now - state.lastTargetSentAt < 700) return;
+    const buf = new ArrayBuffer(3);
+    const view = new DataView(buf);
+    view.setUint8(0, 0x05); // Set Target Power (ERG mode)
+    view.setInt16(1, w, true);
+    state.lastSentTargetW = w;
+    state.lastTargetSentAt = now;
+    enqueueGattWrite(new Uint8Array(buf));
+  }
+
   function sendSimulationGrade(effectiveGradeDecimal, force = false) {
     if (!state.connected || !state.controlPointChar) return;
     const now = performance.now();
@@ -1427,7 +1800,13 @@
       if (controlPoint) {
         sendRequestControl();
         setTimeout(() => sendStartResume(), 150);
-        setTimeout(() => sendSimulationGrade(effectiveTrainerGrade(), true), 320);
+        setTimeout(() => {
+          if (state.mode === 'interval' && state.ergEnabled) {
+            sendTargetPower(getIntervalStatus(state.iv.elapsedSec).targetWatts, true);
+          } else {
+            sendSimulationGrade(effectiveTrainerGrade(), true);
+          }
+        }, 320);
       }
 
       // Auto-start session when connecting so user can just pedal
@@ -1586,26 +1965,83 @@
     }
   }
 
+  function setMode(nextMode) {
+    if (nextMode === state.mode) return;
+    // Pause whichever mode was active so timers don't overlap
+    if (state.mode === 'route' && state.running) pauseSession(true);
+    if (state.mode === 'interval' && state.iv.running) pauseSession(true);
+
+    state.mode = nextMode;
+    const isIv = nextMode === 'interval';
+    el.modeRouteBtn.classList.toggle('active', !isIv);
+    el.modeRouteBtn.setAttribute('aria-selected', String(!isIv));
+    el.modeIntervalBtn.classList.toggle('active', isIv);
+    el.modeIntervalBtn.setAttribute('aria-selected', String(isIv));
+
+    el.routeCard.classList.toggle('hidden', isIv);
+    el.routeControlsCard.classList.toggle('hidden', isIv);
+    el.intervalCard.classList.toggle('hidden', !isIv);
+    el.intervalControlsCard.classList.toggle('hidden', !isIv);
+    el.resumeBanner.classList.toggle('show', !isIv && state.distanceM > 5 && !state.running && state.trackpoints.length > 0);
+
+    const active = activeSession();
+    el.btnStartPause.textContent = active.running ? 'Pause' : (active.elapsedSec > 0 ? 'Resume' : 'Start');
+    el.btnStartPause.classList.toggle('primary', !active.running);
+    el.btnExportFit.disabled = active.trackpoints.length < 5;
+    el.btnExportTcx.disabled = active.trackpoints.length < 5;
+
+    if (state.pipWin && !state.pipWin.closed) {
+      const noRoute = state.pipWin.document.getElementById('pipNoRoute');
+      if (noRoute) noRoute.style.display = isIv ? 'none' : (state.route ? 'none' : 'flex');
+      const l3 = state.pipWin.document.getElementById('pipSlot3Lbl');
+      const l4 = state.pipWin.document.getElementById('pipSlot4Lbl');
+      if (l3) l3.textContent = isIv ? 'Target' : 'Grade';
+      if (l4) l4.textContent = isIv ? 'Block / Left' : 'ETA';
+    }
+
+    if (state.connected) {
+      if (isIv && state.ergEnabled) {
+        sendTargetPower(getIntervalStatus(state.iv.elapsedSec).targetWatts, true);
+      } else {
+        sendSimulationGrade(effectiveTrainerGrade(), true);
+      }
+    }
+
+    updateWorkoutMeta();
+    renderMetrics();
+    drawAllCharts();
+  }
+
+  function activeSession() {
+    return state.mode === 'interval' ? state.iv : state;
+  }
+
   // ---- Session control ----
   function startSession() {
-    if (!state.startTimeIso) state.startTimeIso = new Date().toISOString();
-    state.running = true;
-    state.lastTickMs = performance.now();
-    el.resumeBanner.classList.remove('show');
+    const s = activeSession();
+    if (!s.startTimeIso) s.startTimeIso = new Date().toISOString();
+    s.running = true;
+    s.lastTickMs = performance.now();
+    if (state.mode === 'route') el.resumeBanner.classList.remove('show');
     el.btnStartPause.textContent = 'Pause';
     el.btnStartPause.classList.remove('primary');
+    if (state.connected && state.mode === 'interval' && state.ergEnabled) {
+      sendTargetPower(getIntervalStatus(state.iv.elapsedSec).targetWatts, true);
+    }
   }
 
   function pauseSession(silentSave = false) {
-    state.running = false;
-    state.lastTickMs = null;
+    const s = activeSession();
+    s.running = false;
+    s.lastTickMs = null;
     el.btnStartPause.textContent = 'Resume';
     el.btnStartPause.classList.add('primary');
-    saveSession(silentSave);
+    if (state.mode === 'route') saveSession(silentSave);
   }
 
   function hasProgress() {
-    return state.distanceM > 5 || state.elapsedSec > 3 || state.trackpoints.length >= 2;
+    const s = activeSession();
+    return s.distanceM > 5 || s.elapsedSec > 3 || s.trackpoints.length >= 2;
   }
 
   function openResetModal() {
@@ -1613,12 +2049,18 @@
       performReset();
       return;
     }
-    const pctTxt = state.route && state.route.totalDist > 0
-      ? ` · ${clamp((state.distanceM / state.route.totalDist) * 100, 0, 100).toFixed(1)}%`
-      : '';
-    const rName = state.route ? `${state.route.name}\n` : '';
-    el.resetModalStats.textContent =
-      `${rName}${(state.distanceM / 1000).toFixed(2)} km${pctTxt} · Time ${formatDuration(state.elapsedSec)} · ${state.trackpoints.length} pts`;
+    if (state.mode === 'interval') {
+      const st = getIntervalStatus(state.iv.elapsedSec);
+      el.resetModalStats.textContent =
+        `${st.workout.name}\n${(st.progress * 100).toFixed(1)}% · Time ${formatDuration(state.iv.elapsedSec)} · ${state.iv.trackpoints.length} pts`;
+    } else {
+      const pctTxt = state.route && state.route.totalDist > 0
+        ? ` · ${clamp((state.distanceM / state.route.totalDist) * 100, 0, 100).toFixed(1)}%`
+        : '';
+      const rName = state.route ? `${state.route.name}\n` : '';
+      el.resetModalStats.textContent =
+        `${rName}${(state.distanceM / 1000).toFixed(2)} km${pctTxt} · Time ${formatDuration(state.elapsedSec)} · ${state.trackpoints.length} pts`;
+    }
     el.resetModal.classList.remove('hidden');
   }
 
@@ -1628,6 +2070,30 @@
 
   function performReset() {
     closeResetModal();
+    if (state.mode === 'interval') {
+      state.iv = {
+        running: false,
+        elapsedSec: 0,
+        distanceM: 0,
+        startTimeIso: null,
+        lastTickMs: null,
+        lastRecordSec: -1,
+        trackpoints: [],
+        stats: { powerMax: 0, powerAvg: 0, cadMax: 0, cadAvg: 0, speedMaxKmh: 0, speedAvgKmh: 0, movingSec: 0 },
+        lastSaveMs: 0,
+      };
+      state.virtualSpeedMs = 0;
+      state.speedKmh = 0;
+      el.btnStartPause.textContent = 'Start';
+      el.btnStartPause.classList.add('primary');
+      el.btnExportFit.disabled = true;
+      el.btnExportTcx.disabled = true;
+      renderMetrics();
+      drawAllCharts();
+      showToast('Workout reset');
+      return;
+    }
+
     el.resumeBanner.classList.remove('show');
     state.running = false;
     state.elapsedSec = 0;
@@ -1671,20 +2137,11 @@
     state.currentGrade = sample.grade;
   }
 
-  function recomputeRideStats() {
-    const pts = state.trackpoints;
+  function computeStatsForPoints(pts) {
     if (pts.length === 0) {
-      state.stats = { powerMax: 0, powerAvg: 0, cadMax: 0, cadAvg: 0, speedMaxKmh: 0, speedAvgKmh: 0, movingSec: 0 };
-      return;
+      return { powerMax: 0, powerAvg: 0, cadMax: 0, cadAvg: 0, speedMaxKmh: 0, speedAvgKmh: 0, movingSec: 0 };
     }
-    let pSum = 0;
-    let pMax = 0;
-    let cSum = 0;
-    let cCnt = 0;
-    let cMax = 0;
-    let sSum = 0;
-    let sCnt = 0;
-    let sMax = 0;
+    let pSum = 0, pMax = 0, cSum = 0, cCnt = 0, cMax = 0, sSum = 0, sCnt = 0, sMax = 0;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
       const w = Number(p.watts) || 0;
@@ -1697,7 +2154,7 @@
       if (spKmh > 0.5) { sSum += spKmh; sCnt++; }
       if (spKmh > sMax) sMax = spKmh;
     }
-    state.stats = {
+    return {
       powerMax: Math.round(pMax),
       powerAvg: Math.round(pSum / pts.length),
       cadMax: Math.round(cMax),
@@ -1706,6 +2163,10 @@
       speedAvgKmh: sCnt > 0 ? sSum / sCnt : 0,
       movingSec: sCnt,
     };
+  }
+
+  function recomputeRideStats() {
+    state.stats = computeStatsForPoints(state.trackpoints);
   }
 
   function estimateRemainingSecTerrainAware(remM) {
@@ -1785,6 +2246,60 @@
       state.powerWindow.reduce((a, b) => a + b, 0) / state.powerWindow.length
     );
 
+    // ---- Interval Mode tick ----
+    if (state.mode === 'interval') {
+      const iv = state.iv;
+      if (iv.running) {
+        const dt = iv.lastTickMs ? clamp((nowMs - iv.lastTickMs) / 1000, 0, 1.5) : 0;
+        iv.lastTickMs = nowMs;
+
+        const isPedaling = state.rawPower >= 5 || state.cadence > 0;
+        const targetMs = isPedaling ? solveSteadySpeedMs(state.rawPower, 0, state.massKg) : 0;
+        const alpha = 1 - Math.exp(-dt / 1.2);
+        state.virtualSpeedMs += (targetMs - state.virtualSpeedMs) * alpha;
+        if (state.virtualSpeedMs < 0.2 && !isPedaling) state.virtualSpeedMs = 0;
+        state.speedKmh = state.useTrainerSpeed && state.connected ? state.trainerSpeedKmh : state.virtualSpeedMs * 3.6;
+
+        const speedMs = state.speedKmh / 3.6;
+        const shouldAdvance = state.connected || state.demoMode;
+        if (shouldAdvance) {
+          const stBefore = getIntervalStatus(iv.elapsedSec);
+          iv.elapsedSec += dt;
+          iv.distanceM += speedMs * dt;
+          const st = getIntervalStatus(iv.elapsedSec);
+
+          if (iv.elapsedSec >= st.workout.totalDur) {
+            iv.elapsedSec = st.workout.totalDur;
+            pauseSession(true);
+            showToast('Workout complete – nice job!');
+          } else if (state.connected && state.ergEnabled) {
+            sendTargetPower(st.targetWatts, st.idx !== stBefore.idx);
+          }
+
+          const secInt = Math.floor(iv.elapsedSec);
+          if (secInt > iv.lastRecordSec) {
+            iv.lastRecordSec = secInt;
+            iv.trackpoints.push({
+              t: new Date().toISOString(),
+              lat: null,
+              lon: null,
+              ele: 0,
+              dist: iv.distanceM,
+              watts: Math.round(state.rawPower),
+              cadence: Math.round(state.cadence),
+              speedMs,
+            });
+            iv.stats = computeStatsForPoints(iv.trackpoints);
+            el.btnExportFit.disabled = iv.trackpoints.length < 5;
+            el.btnExportTcx.disabled = iv.trackpoints.length < 5;
+          }
+        }
+      }
+      renderMetrics();
+      drawAllCharts();
+      return;
+    }
+
     if (state.running) {
       const dt = state.lastTickMs ? clamp((nowMs - state.lastTickMs) / 1000, 0, 1.5) : 0;
       state.lastTickMs = nowMs;
@@ -1816,7 +2331,61 @@
         state.distanceM += deltaM;
         if (state.route && state.distanceM > state.route.totalDist) {
           state.distanceM = state.route.totalDist;
-          if (state.running) {
+          // ---- Interval Mode tick ----
+    if (state.mode === 'interval') {
+      const iv = state.iv;
+      if (iv.running) {
+        const dt = iv.lastTickMs ? clamp((nowMs - iv.lastTickMs) / 1000, 0, 1.5) : 0;
+        iv.lastTickMs = nowMs;
+
+        const isPedaling = state.rawPower >= 5 || state.cadence > 0;
+        const targetMs = isPedaling ? solveSteadySpeedMs(state.rawPower, 0, state.massKg) : 0;
+        const alpha = 1 - Math.exp(-dt / 1.2);
+        state.virtualSpeedMs += (targetMs - state.virtualSpeedMs) * alpha;
+        if (state.virtualSpeedMs < 0.2 && !isPedaling) state.virtualSpeedMs = 0;
+        state.speedKmh = state.useTrainerSpeed && state.connected ? state.trainerSpeedKmh : state.virtualSpeedMs * 3.6;
+
+        const speedMs = state.speedKmh / 3.6;
+        const shouldAdvance = state.connected || state.demoMode;
+        if (shouldAdvance) {
+          const stBefore = getIntervalStatus(iv.elapsedSec);
+          iv.elapsedSec += dt;
+          iv.distanceM += speedMs * dt;
+          const st = getIntervalStatus(iv.elapsedSec);
+
+          if (iv.elapsedSec >= st.workout.totalDur) {
+            iv.elapsedSec = st.workout.totalDur;
+            pauseSession(true);
+            showToast('Workout complete – nice job!');
+          } else if (state.connected && state.ergEnabled) {
+            sendTargetPower(st.targetWatts, st.idx !== stBefore.idx);
+          }
+
+          const secInt = Math.floor(iv.elapsedSec);
+          if (secInt > iv.lastRecordSec) {
+            iv.lastRecordSec = secInt;
+            iv.trackpoints.push({
+              t: new Date().toISOString(),
+              lat: null,
+              lon: null,
+              ele: 0,
+              dist: iv.distanceM,
+              watts: Math.round(state.rawPower),
+              cadence: Math.round(state.cadence),
+              speedMs,
+            });
+            iv.stats = computeStatsForPoints(iv.trackpoints);
+            el.btnExportFit.disabled = iv.trackpoints.length < 5;
+            el.btnExportTcx.disabled = iv.trackpoints.length < 5;
+          }
+        }
+      }
+      renderMetrics();
+      drawAllCharts();
+      return;
+    }
+
+    if (state.running) {
             pauseSession(true);
             showToast('Congrats – route complete!');
           }
@@ -1872,6 +2441,73 @@
   }
 
   function renderMetrics() {
+    if (state.mode === 'interval') {
+      const iv = state.iv;
+      const st = getIntervalStatus(iv.elapsedSec);
+      const diffW = state.displayPower - st.targetWatts;
+      const tol = Math.max(12, st.targetWatts * 0.08);
+      const pColor = state.displayPower === 0 ? '#eef2f7'
+        : Math.abs(diffW) <= tol ? '#34d399'
+        : diffW < 0 ? '#f59e0b'
+        : '#f87171';
+
+      el.mPower.textContent = state.displayPower;
+      el.mPower.style.color = pColor;
+      el.mPowerMax.textContent = Math.max(iv.stats.powerMax, Math.round(state.rawPower));
+      el.mPowerAvg.textContent = iv.stats.powerAvg;
+      el.mCadence.textContent = state.cadence;
+      el.mCadMax.textContent = Math.max(iv.stats.cadMax, Math.round(state.cadence));
+      el.mCadAvg.textContent = iv.stats.cadAvg;
+      el.mSpeed.textContent = state.speedKmh.toFixed(1);
+      el.mSpeedMax.textContent = Math.max(iv.stats.speedMaxKmh, state.speedKmh).toFixed(1);
+      el.mSpeedAvg.textContent = iv.stats.speedAvgKmh.toFixed(1);
+      el.mSpeedSub.textContent = state.useTrainerSpeed && state.connected ? 'km/h (trainer)' : 'km/h (flat sim)';
+
+      el.mSlot4Label.textContent = 'Target';
+      el.mGrade.textContent = `${st.targetWatts}W`;
+      el.mGrade.style.color = zoneColorForPct(st.block.pct);
+      el.mAltSub.textContent = state.ergEnabled ? 'ERG auto-hold' : `${diffW >= 0 ? '+' : ''}${diffW} W vs target`;
+
+      el.mSlot5Label.textContent = 'Block';
+      el.mDist.textContent = formatDuration(st.blockRemSec);
+      el.mDistSub.textContent = st.block.name;
+
+      const pctStr = `${(st.progress * 100).toFixed(st.progress >= 1 ? 0 : 1)}%`;
+      el.mSlot6Label.textContent = 'Remaining';
+      el.mEta.textContent = formatDuration(st.totalRemSec);
+      el.mEtaClock.textContent = `${formatEtaClock(st.totalRemSec)} · ${pctStr}`;
+
+      el.ivPct.textContent = pctStr;
+      el.ivBlockBadge.textContent = `${st.idx + 1}/${st.workout.blocks.length} · ${st.block.name}`;
+      el.elapsedText.textContent = `Time: ${formatDuration(iv.elapsedSec)} · ${(iv.distanceM / 1000).toFixed(2)} km · ${iv.trackpoints.length} pts`;
+
+      if (state.pipWin && !state.pipWin.closed) {
+        const pd = state.pipWin.document;
+        const set = (id, val, color) => {
+          const node = pd.getElementById(id);
+          if (!node) return;
+          node.textContent = val;
+          if (color) node.style.color = color;
+        };
+        set('pipPower', state.displayPower, pColor);
+        set('pipCad', state.cadence);
+        set('pipSpeed', state.speedKmh.toFixed(1));
+        set('pipGrade', `${st.targetWatts}W`, zoneColorForPct(st.block.pct));
+        set('pipDist', st.block.name);
+        set('pipEta', formatDuration(st.blockRemSec));
+        set('pipEtaClock', `${formatDuration(st.totalRemSec)} left · ${pctStr}`);
+        set('pipGear', `${Math.round(state.intensityBias * 100)}%`);
+        const pBtn = pd.getElementById('pipPauseBtn');
+        if (pBtn) pBtn.textContent = iv.running ? 'Pause' : 'Start';
+      }
+      return;
+    }
+
+    el.mPower.style.color = '';
+    el.mSlot4Label.textContent = 'Grade';
+    el.mSlot5Label.textContent = 'Distance';
+    el.mSlot6Label.textContent = 'ETA';
+
     const rawGradePct = state.currentGrade * 100;
     const gradePct = Math.abs(rawGradePct) < 0.05 ? 0 : rawGradePct;
     const gradeStr = `${gradePct > 0 ? '+' : ''}${gradePct.toFixed(1)}%`;
@@ -2103,12 +2739,137 @@
     ctx.stroke();
   }
 
+  function drawIntervalOnCanvas(canvas, compact = false) {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+
+    const dpr = canvas.ownerDocument.defaultView.devicePixelRatio || 1;
+    const w = Math.round(rect.width * dpr);
+    const h = Math.round(rect.height * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = rect.width;
+    const H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const st = getIntervalStatus(state.iv.elapsedSec);
+    const wk = st.workout;
+    const padL = compact ? 6 : 42;
+    const padR = compact ? 6 : 12;
+    const padT = compact ? 6 : 16;
+    const padB = compact ? 6 : 24;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const maxPct = Math.max(1.2, ...wk.blocks.map((b) => b.pct * state.intensityBias)) * 1.1;
+    const xOf = (sec) => padL + (sec / wk.totalDur) * plotW;
+    const yOf = (pct) => padT + plotH - (pct / maxPct) * plotH;
+
+    if (!compact) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px ui-monospace, Consolas, monospace';
+      ctx.lineWidth = 1;
+      [0.5, 0.75, 1.0, 1.25].forEach((zp) => {
+        if (zp > maxPct) return;
+        const y = yOf(zp);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${Math.round(zp * state.ftpWatts)}W`, padL - 6, y);
+      });
+      const minTotal = Math.round(wk.totalDur / 60);
+      const minStep = minTotal >= 35 ? 10 : 5;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let m = 0; m <= minTotal; m += minStep) {
+        ctx.fillText(`${m}m`, xOf(m * 60), H - padB + 6);
+      }
+    }
+
+    const curT = clamp(state.iv.elapsedSec, 0, wk.totalDur);
+    for (let i = 0; i < wk.blocks.length; i++) {
+      const b = wk.blocks[i];
+      const effPct = b.pct * state.intensityBias;
+      const x1 = xOf(b.start);
+      const x2 = xOf(b.end);
+      const bw = Math.max(1, x2 - x1 - 1);
+      const yTop = yOf(effPct);
+      const bh = padT + plotH - yTop;
+      const col = zoneColorForPct(b.pct);
+
+      // Base translucent bar
+      ctx.globalAlpha = i === st.idx ? 0.52 : 0.28;
+      ctx.fillStyle = col;
+      ctx.fillRect(x1, yTop, bw, bh);
+
+      // Completed portion bright fill
+      if (curT > b.start) {
+        const doneX = Math.min(x2 - 1, xOf(curT));
+        ctx.globalAlpha = 0.88;
+        ctx.fillRect(x1, yTop, Math.max(0, doneX - x1), bh);
+      }
+
+      // Highlight active block outline
+      if (i === st.idx) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#eef2f7';
+        ctx.lineWidth = 1.25;
+        ctx.strokeRect(x1 + 0.5, yTop + 0.5, Math.max(0, bw - 1), Math.max(0, bh - 1));
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Cursor line
+    const cx = xOf(curT);
+    ctx.strokeStyle = '#eef2f7';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, padT);
+    ctx.lineTo(cx, padT + plotH);
+    ctx.stroke();
+  }
+
   function drawAllCharts() {
+    if (state.mode === 'interval') {
+      drawIntervalOnCanvas(el.ivCanvas, false);
+      if (state.pipWin && !state.pipWin.closed && state.pipCanvas) {
+        drawIntervalOnCanvas(state.pipCanvas, true);
+      }
+      return;
+    }
     drawElevationOnCanvas(el.elevCanvas, false);
     if (state.pipWin && !state.pipWin.closed && state.pipCanvas) {
       drawElevationOnCanvas(state.pipCanvas, true);
     }
   }
+
+  // Hover tooltip on interval chart
+  el.ivCanvas.addEventListener('mousemove', (e) => {
+    const wk = getActiveWorkout();
+    const rect = el.ivCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const padL = 42, padR = 12;
+    const t = clamp((x - padL) / (rect.width - padL - padR), 0, 1) * wk.totalDur;
+    const b = wk.blocks.find((bl) => t >= bl.start && t <= bl.end) || wk.blocks[wk.blocks.length - 1];
+    const targetW = Math.round(state.ftpWatts * b.pct * state.intensityBias);
+    el.ivTooltip.style.display = 'block';
+    el.ivTooltip.style.left = `${clamp(x, 80, rect.width - 80)}px`;
+    el.ivTooltip.style.top = `${Math.max(38, e.clientY - rect.top)}px`;
+    el.ivTooltip.textContent = `${b.name} · ${formatDuration(b.dur)} · ${targetW} W (${Math.round(b.pct * 100)}%)`;
+  });
+  el.ivCanvas.addEventListener('mouseleave', () => {
+    el.ivTooltip.style.display = 'none';
+  });
 
   // Hover tooltip on main elevation chart
   el.elevCanvas.addEventListener('mousemove', (e) => {
@@ -2288,16 +3049,16 @@
       <span class="sub" id="pipDist">0.0 km</span>
     </div>
     <div class="stat" style="grid-column: span 2;">
-      <span class="lbl">ETA</span>
+      <span id="pipSlot4Lbl" class="lbl">ETA</span>
       <span id="pipEta" class="val eta">--:--</span>
       <span class="sub" id="pipEtaClock"></span>
     </div>
     <div class="ctrl">
       <button id="pipPauseBtn">Pause</button>
       <div class="r-row">
-        <button id="pipGDown" title="Easier gear (Arrow Down)">−</button>
+        <button id="pipGDown" title="Decrease gear / intensity">−</button>
         <span id="pipGear">G6</span>
-        <button id="pipGUp" title="Harder gear (Arrow Up)">+</button>
+        <button id="pipGUp" title="Increase gear / intensity">+</button>
       </div>
     </div>
   </div>
@@ -2311,21 +3072,37 @@
 
     state.pipCanvas = pipWin.document.getElementById('pipCanvas');
     const noRoute = pipWin.document.getElementById('pipNoRoute');
-    if (noRoute) noRoute.style.display = state.route ? 'none' : 'flex';
+    if (noRoute) noRoute.style.display = state.mode === 'interval' ? 'none' : (state.route ? 'none' : 'flex');
+    const pipLbl3 = pipWin.document.querySelector('#pipGrade')?.previousElementSibling;
+    if (pipLbl3) pipLbl3.id = 'pipSlot3Lbl';
+    if (state.mode === 'interval') {
+      if (pipLbl3) pipLbl3.textContent = 'Target';
+      const l4 = pipWin.document.getElementById('pipSlot4Lbl');
+      if (l4) l4.textContent = 'Block / Left';
+    }
 
     pipWin.document.getElementById('pipPauseBtn').addEventListener('click', () => {
-      if (state.running) pauseSession(false);
+      if (activeSession().running) pauseSession(false);
       else startSession();
     });
     pipWin.document.getElementById('pipGDown').addEventListener('click', () => {
-      setVirtualGear(state.virtualGear - 1);
+      if (state.mode === 'interval') setIntensityBias(state.intensityBias - 0.05);
+      else setVirtualGear(state.virtualGear - 1);
     });
     pipWin.document.getElementById('pipGUp').addEventListener('click', () => {
-      setVirtualGear(state.virtualGear + 1);
+      if (state.mode === 'interval') setIntensityBias(state.intensityBias + 0.05);
+      else setVirtualGear(state.virtualGear + 1);
     });
     pipWin.document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowUp') { e.preventDefault(); setVirtualGear(state.virtualGear + 1); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); setVirtualGear(state.virtualGear - 1); }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (state.mode === 'interval') setIntensityBias(state.intensityBias + 0.05);
+        else setVirtualGear(state.virtualGear + 1);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (state.mode === 'interval') setIntensityBias(state.intensityBias - 0.05);
+        else setVirtualGear(state.virtualGear - 1);
+      }
     });
 
     pipWin.addEventListener('pagehide', () => {
@@ -2346,6 +3123,32 @@
     if (state.connected) {
       sendSimulationGrade(effectiveTrainerGrade(), true);
     }
+  }
+
+  function setIntensityBias(val) {
+    state.intensityBias = clamp(Math.round(val * 20) / 20, 0.75, 1.25);
+    const pct = Math.round(state.intensityBias * 100);
+    el.biasSlider.value = pct;
+    el.biasVal.textContent = `${pct}%`;
+    savePrefs();
+    updateWorkoutMeta();
+    renderMetrics();
+    drawAllCharts();
+    if (state.connected && state.mode === 'interval' && state.ergEnabled) {
+      sendTargetPower(getIntervalStatus(state.iv.elapsedSec).targetWatts, true);
+    }
+  }
+
+  function jumpIntervalBlock(delta) {
+    const st = getIntervalStatus(state.iv.elapsedSec);
+    const nextIdx = clamp(st.idx + delta, 0, st.workout.blocks.length - 1);
+    state.iv.elapsedSec = st.workout.blocks[nextIdx].start;
+    state.iv.lastRecordSec = Math.floor(state.iv.elapsedSec);
+    if (state.connected && state.mode === 'interval' && state.ergEnabled) {
+      sendTargetPower(getIntervalStatus(state.iv.elapsedSec).targetWatts, true);
+    }
+    renderMetrics();
+    drawAllCharts();
   }
 
   function setReality(val) {
@@ -2440,19 +3243,20 @@
   }
 
   function exportFit() {
-    if (state.trackpoints.length < 5) {
+    const s = activeSession();
+    if (s.trackpoints.length < 5) {
       showToast('Ride a bit longer before exporting.');
       return;
     }
-    const pts = state.trackpoints;
+    const pts = s.trackpoints;
     const totalDist = pts[pts.length - 1].dist;
-    if (totalDist < 100) {
+    if (totalDist < 100 && state.mode === 'route') {
       showToast('Note: under 100 m – Strava may reject very short test rides.');
     }
 
     const startTs = toFitTimestamp(pts[0].t);
     const endTs = Math.max(startTs + 1, toFitTimestamp(pts[pts.length - 1].t));
-    const totalSec = Math.max(1, state.elapsedSec);
+    const totalSec = Math.max(1, s.elapsedSec);
     const avgSpeedMs = totalDist / totalSec;
     const maxSpeedMs = pts.reduce((m, p) => Math.max(m, p.speedMs || 0), 0);
     const avgWatts = Math.round(pts.reduce((s, p) => s + (p.watts || 0), 0) / pts.length);
@@ -2620,7 +3424,9 @@
     w.u8(1);
 
     const bytes = w.build();
-    const routeLabel = state.route ? state.route.name : 'suito-virtual-ride';
+    const routeLabel = state.mode === 'interval'
+      ? getActiveWorkout().name
+      : (state.route ? state.route.name : 'suito-virtual-ride');
     const slug = routeLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tur';
     const day = new Date().toISOString().slice(0, 10);
     const filename = `${slug}-${day}.fit`;
@@ -2639,22 +3445,25 @@
 
   // ---- TCX Export (Strava compatible with GPS + Elevation + Watts + Cadence!) ----
   function exportTcx() {
-    if (state.trackpoints.length < 5) {
+    const s = activeSession();
+    if (s.trackpoints.length < 5) {
       showToast('Ride a bit longer before exporting.');
       return;
     }
-    const pts = state.trackpoints;
+    const pts = s.trackpoints;
     const totalDist = pts[pts.length - 1].dist;
-    if (totalDist < 100) {
+    if (totalDist < 100 && state.mode === 'route') {
       showToast('Note: under 100 m – Strava may reject very short test rides.');
     }
 
     const startId = pts[0].t;
-    const totalSec = Math.max(1, state.elapsedSec);
+    const totalSec = Math.max(1, s.elapsedSec);
     const maxSpeed = pts.reduce((m, p) => Math.max(m, p.speedMs || 0), 0);
-    const avgWatts = pts.reduce((s, p) => s + (p.watts || 0), 0) / pts.length;
+    const avgWatts = pts.reduce((sum, p) => sum + (p.watts || 0), 0) / pts.length;
     const calories = Math.round((avgWatts * totalSec) / 1000 * 0.96); // ~1 kJ/kcal approximation
-    const routeLabel = state.route ? state.route.name : 'Suito Mini-HUD';
+    const routeLabel = state.mode === 'interval'
+      ? getActiveWorkout().name
+      : (state.route ? state.route.name : 'Suito Mini-HUD');
 
     const tpxLines = pts.map((p) => {
       const posXml = (p.lat !== null && p.lon !== null)
@@ -2791,8 +3600,50 @@ ${tpxLines}
   });
 
   el.btnStartPause.addEventListener('click', () => {
-    if (state.running) pauseSession(false);
+    if (activeSession().running) pauseSession(false);
     else startSession();
+  });
+  el.modeRouteBtn.addEventListener('click', () => setMode('route'));
+  el.modeIntervalBtn.addEventListener('click', () => setMode('interval'));
+  el.workoutSelect.addEventListener('change', () => {
+    if (hasProgress() && state.mode === 'interval') {
+      pauseSession(true);
+    }
+    state.selectedWorkoutId = el.workoutSelect.value;
+    state.iv.elapsedSec = 0;
+    state.iv.lastRecordSec = -1;
+    savePrefs();
+    updateWorkoutMeta();
+    if (state.connected && state.mode === 'interval' && state.ergEnabled) {
+      sendTargetPower(getIntervalStatus(0).targetWatts, true);
+    }
+    renderMetrics();
+    drawAllCharts();
+  });
+  el.btnPrevBlock.addEventListener('click', () => jumpIntervalBlock(-1));
+  el.btnNextBlock.addEventListener('click', () => jumpIntervalBlock(1));
+  el.ftpInput.addEventListener('change', () => {
+    state.ftpWatts = Math.round(clamp(parseFloat(el.ftpInput.value) || 220, 80, 500));
+    el.ftpInput.value = state.ftpWatts;
+    savePrefs();
+    updateWorkoutMeta();
+    renderMetrics();
+    drawAllCharts();
+    if (state.connected && state.mode === 'interval' && state.ergEnabled) {
+      sendTargetPower(getIntervalStatus(state.iv.elapsedSec).targetWatts, true);
+    }
+  });
+  el.chkErgMode.addEventListener('change', () => {
+    state.ergEnabled = el.chkErgMode.checked;
+    savePrefs();
+    if (state.connected && state.mode === 'interval') {
+      if (state.ergEnabled) sendTargetPower(getIntervalStatus(state.iv.elapsedSec).targetWatts, true);
+      else sendSimulationGrade(0, true);
+    }
+    renderMetrics();
+  });
+  el.biasSlider.addEventListener('input', () => {
+    setIntensityBias(parseInt(el.biasSlider.value, 10) / 100);
   });
   el.btnReset.addEventListener('click', resetSession);
   el.btnResumeNow.addEventListener('click', () => {
@@ -2811,8 +3662,15 @@ ${tpxLines}
       return;
     }
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (e.key === 'ArrowUp') { e.preventDefault(); setVirtualGear(state.virtualGear + 1); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); setVirtualGear(state.virtualGear - 1); }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (state.mode === 'interval') setIntensityBias(state.intensityBias + 0.05);
+      else setVirtualGear(state.virtualGear + 1);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (state.mode === 'interval') setIntensityBias(state.intensityBias - 0.05);
+      else setVirtualGear(state.virtualGear - 1);
+    }
   });
   el.btnExportFit.addEventListener('click', exportFit);
   el.btnExportTcx.addEventListener('click', exportTcx);
@@ -2823,6 +3681,7 @@ ${tpxLines}
 
   // ---- Init ----
   loadPrefs();
+  populateWorkoutSelect();
   restoreLastRoute();
   restoreSavedSession();
   updateConnectionUi();

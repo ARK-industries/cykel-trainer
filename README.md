@@ -4,6 +4,7 @@ A lightweight, single-file browser HUD for **FTMS Bluetooth smart trainers** (te
 
 ## Features
 - **Web Bluetooth (FTMS):** Live watts, cadence, speed (with **MAX** & **AVG** stats), and automatic gradient resistance from any GPX route.
+- **Interval Mode:** 6 built-in standard workouts (*Recovery*, *Sweet Spot 2×12*, *Classic 4×4 HIIT*, *30/30 VO2 Max*, *Over-Unders*, *FTP Ramp Test*) scaled to your FTP, with color-coded block chart, block countdown, skip controls, **ERG mode** toggle (`Set Target Power`), and pure manual tracking option.
 - **Virtual shifting (12 gears):** Use `Arrow Up`/`Arrow Down` or `− / +` buttons (also inside the floating Mini-HUD) to adjust trainer resistance without shifting on your bike.
 - **GPX elevation profile:** Drag and drop any `.gpx` file with configurable smoothing, live rider marker, progress `%`, and hover preview.
 - **Steady terrain-aware ETA:** Estimates remaining time and clock arrival time using your average power across the remaining route geometry, with smooth damping so numbers never jump wildly.
