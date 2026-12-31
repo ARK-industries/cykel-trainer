@@ -742,6 +742,11 @@
       </div>
       <div class="inline-row">
         <span id="routeMeta" class="route-meta"></span>
+        <span id="startKmGroup" class="inline-row hidden" style="gap:6px;">
+          <label for="startKmInput" class="route-meta">Start at km</label>
+          <input id="startKmInput" type="number" min="0" step="0.1" value="0" title="Tip: click on the elevation profile to pick a kilometer" />
+          <button id="btnSetStartKm" title="Start this ride from the chosen kilometer of the route">Set start</button>
+        </span>
         <button id="btnLoadGpx">Load GPX</button>
         <input id="gpxInput" type="file" accept=".gpx,application/gpx+xml,text/xml" class="hidden" />
       </div>
@@ -877,6 +882,7 @@
     <div class="inline-row">
       <button id="btnStartPause" class="primary">Start</button>
       <button id="btnReset" class="danger">Reset ride</button>
+      <button id="btnNewDay" class="hidden" title="Clear time &amp; data points but keep your position on the route – start a new Strava activity from here">New day from here</button>
       <span id="elapsedText" style="font-family:var(--mono);font-size:14px;color:var(--muted);margin-left:6px;">
         Time: 00:00 · 0 pts
       </span>
@@ -885,7 +891,7 @@
     <div class="inline-row">
       <button id="btnExportFit" class="strava" disabled>Download .FIT (Virtual Ride)</button>
       <button id="btnExportTcx" disabled style="font-size:12px;padding:7px 10px;">.TCX</button>
-      <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener" class="btn-link">Open Strava Upload ↗</a>
+      <a id="btnOpenStrava" href="https://www.strava.com/upload/select" target="_blank" rel="noopener" class="btn-link">Open Strava Upload ↗</a>
     </div>
   </section>
 
@@ -977,6 +983,7 @@
     running: false,
     elapsedSec: 0,
     distanceM: 0,
+    startOffsetM: 0, // route distance where this ride (Strava activity) started
     ascentM: 0,
     lastEleForAscent: null,
     startTimeIso: null,
@@ -1103,6 +1110,11 @@
 
     btnStartPause: $('btnStartPause'),
     btnReset: $('btnReset'),
+    btnNewDay: $('btnNewDay'),
+    btnOpenStrava: $('btnOpenStrava'),
+    startKmGroup: $('startKmGroup'),
+    startKmInput: $('startKmInput'),
+    btnSetStartKm: $('btnSetStartKm'),
     elapsedText: $('elapsedText'),
     savedBadge: $('savedBadge'),
     btnExportFit: $('btnExportFit'),
@@ -1521,6 +1533,8 @@
       `${(state.route.totalDist / 1000).toFixed(1)} km · +${Math.round(state.route.ascent)} m · max ${Math.round(state.route.maxEle)} m`;
     el.dropzone.classList.add('hidden');
     el.chartWrap.classList.remove('hidden');
+    el.startKmGroup.classList.remove('hidden');
+    el.startKmInput.max = (state.route.totalDist / 1000).toFixed(1);
 
     if (save) {
       try {
@@ -1880,6 +1894,7 @@
     const payload = {
       routeName: state.route?.name || null,
       distanceM: state.distanceM,
+      startOffsetM: state.startOffsetM,
       elapsedSec: state.elapsedSec,
       ascentM: state.ascentM,
       lastEleForAscent: state.lastEleForAscent,
@@ -1932,6 +1947,8 @@
         return;
       }
       state.distanceM = Number(saved.distanceM) || 0;
+      state.startOffsetM = Number(saved.startOffsetM) || 0;
+      el.startKmInput.value = (state.startOffsetM / 1000).toFixed(1);
       state.elapsedSec = Number(saved.elapsedSec) || 0;
       state.ascentM = Number(saved.ascentM) || 0;
       state.lastEleForAscent = saved.lastEleForAscent ?? null;
@@ -1956,7 +1973,8 @@
       const pctTxt = state.route && state.route.totalDist > 0
         ? ` · ${clamp((state.distanceM / state.route.totalDist) * 100, 0, 100).toFixed(1)}%`
         : '';
-      const summary = `${(state.distanceM / 1000).toFixed(2)} km${pctTxt} · ${formatDuration(state.elapsedSec)}`;
+      const startTxt = state.startOffsetM > 0 ? ` · started at km ${(state.startOffsetM / 1000).toFixed(1)}` : '';
+      const summary = `${(state.distanceM / 1000).toFixed(2)} km${pctTxt} · ${formatDuration(state.elapsedSec)}${startTxt}`;
       el.resumeMeta.textContent = summary;
       el.resumeBanner.classList.add('show');
       showToast(`Saved ride found: ${summary}`);
@@ -1982,6 +2000,7 @@
     el.routeControlsCard.classList.toggle('hidden', isIv);
     el.intervalCard.classList.toggle('hidden', !isIv);
     el.intervalControlsCard.classList.toggle('hidden', !isIv);
+    el.btnNewDay.classList.toggle('hidden', isIv || !state.route);
     el.resumeBanner.classList.toggle('show', !isIv && state.distanceM > 5 && !state.running && state.trackpoints.length > 0);
 
     const active = activeSession();
@@ -1995,6 +2014,8 @@
       if (noRoute) noRoute.style.display = isIv ? 'none' : (state.route ? 'none' : 'flex');
       const l3 = state.pipWin.document.getElementById('pipSlot3Lbl');
       const l4 = state.pipWin.document.getElementById('pipSlot4Lbl');
+      const lt = state.pipWin.document.getElementById('pipTimeSub');
+      if (lt) lt.textContent = '';
       if (l3) l3.textContent = isIv ? 'Target' : 'Grade';
       if (l4) l4.textContent = isIv ? 'Block / Left' : 'ETA';
     }
@@ -2094,10 +2115,18 @@
       return;
     }
 
+    resetRouteSessionData(0);
+    clearSavedSession();
+    showToast('Ride reset');
+  }
+
+  // Clears time, data points & stats for the route ride and places the rider at startM.
+  function resetRouteSessionData(startM) {
     el.resumeBanner.classList.remove('show');
     state.running = false;
     state.elapsedSec = 0;
-    state.distanceM = 0;
+    state.distanceM = startM;
+    state.startOffsetM = startM;
     state.ascentM = 0;
     state.lastEleForAscent = null;
     state.startTimeIso = null;
@@ -2110,15 +2139,57 @@
     state.smoothedEtaSec = null;
     state.lastEtaCalcMs = 0;
     state.stats = { powerMax: 0, powerAvg: 0, cadMax: 0, cadAvg: 0, speedMaxKmh: 0, speedAvgKmh: 0, movingSec: 0 };
+    el.startKmInput.value = (startM / 1000).toFixed(1);
     el.btnStartPause.textContent = 'Start';
     el.btnStartPause.classList.add('primary');
     el.btnExportFit.disabled = true;
     el.btnExportTcx.disabled = true;
-    clearSavedSession();
     updateDerivedPosition();
+    if (state.connected) sendSimulationGrade(effectiveTrainerGrade(), true);
     renderMetrics();
     drawAllCharts();
-    showToast('Ride reset');
+  }
+
+  // Start a fresh ride (new Strava activity) from a given distance on the GPX route.
+  function startFromDistance(distM) {
+    if (state.mode !== 'route') return;
+    if (!state.route) {
+      showToast('Load a GPX route first.');
+      return;
+    }
+    if (!Number.isFinite(distM)) {
+      showToast('Enter a valid kilometer.');
+      return;
+    }
+    const target = clamp(distM, 0, Math.max(0, state.route.totalDist - 50));
+    const hasRide = state.trackpoints.length >= 2 || state.elapsedSec > 3;
+    if (hasRide) {
+      const rodeKm = Math.max(0, state.distanceM - state.startOffsetM) / 1000;
+      const ok = window.confirm(
+        `This clears the current ride (${formatDuration(state.elapsedSec)} · ${rodeKm.toFixed(2)} km) ` +
+        `and starts a new one at km ${(target / 1000).toFixed(1)}.\n\n` +
+        'Have you downloaded the .FIT file for Strava? Press OK to continue.'
+      );
+      if (!ok) return;
+    }
+    resetRouteSessionData(target);
+    if (target >= 1) saveSession(true);
+    else clearSavedSession();
+    showToast(`Ready – ride starts at km ${(target / 1000).toFixed(1)} of ${(state.route.totalDist / 1000).toFixed(1)}`);
+  }
+
+  // Open Strava upload in the system default browser (via local server.py), fallback to a new tab.
+  async function openStravaUpload(e) {
+    e.preventDefault();
+    const url = el.btnOpenStrava.href;
+    try {
+      const res = await fetch('/api/open-strava', { method: 'POST' });
+      if (res.ok) {
+        showToast('Opened Strava Upload in your default browser');
+        return;
+      }
+    } catch {}
+    window.open(url, '_blank', 'noopener');
   }
 
   function resetSession() {
@@ -2331,64 +2402,8 @@
         state.distanceM += deltaM;
         if (state.route && state.distanceM > state.route.totalDist) {
           state.distanceM = state.route.totalDist;
-          // ---- Interval Mode tick ----
-    if (state.mode === 'interval') {
-      const iv = state.iv;
-      if (iv.running) {
-        const dt = iv.lastTickMs ? clamp((nowMs - iv.lastTickMs) / 1000, 0, 1.5) : 0;
-        iv.lastTickMs = nowMs;
-
-        const isPedaling = state.rawPower >= 5 || state.cadence > 0;
-        const targetMs = isPedaling ? solveSteadySpeedMs(state.rawPower, 0, state.massKg) : 0;
-        const alpha = 1 - Math.exp(-dt / 1.2);
-        state.virtualSpeedMs += (targetMs - state.virtualSpeedMs) * alpha;
-        if (state.virtualSpeedMs < 0.2 && !isPedaling) state.virtualSpeedMs = 0;
-        state.speedKmh = state.useTrainerSpeed && state.connected ? state.trainerSpeedKmh : state.virtualSpeedMs * 3.6;
-
-        const speedMs = state.speedKmh / 3.6;
-        const shouldAdvance = state.connected || state.demoMode;
-        if (shouldAdvance) {
-          const stBefore = getIntervalStatus(iv.elapsedSec);
-          iv.elapsedSec += dt;
-          iv.distanceM += speedMs * dt;
-          const st = getIntervalStatus(iv.elapsedSec);
-
-          if (iv.elapsedSec >= st.workout.totalDur) {
-            iv.elapsedSec = st.workout.totalDur;
-            pauseSession(true);
-            showToast('Workout complete – nice job!');
-          } else if (state.connected && state.ergEnabled) {
-            sendTargetPower(st.targetWatts, st.idx !== stBefore.idx);
-          }
-
-          const secInt = Math.floor(iv.elapsedSec);
-          if (secInt > iv.lastRecordSec) {
-            iv.lastRecordSec = secInt;
-            iv.trackpoints.push({
-              t: new Date().toISOString(),
-              lat: null,
-              lon: null,
-              ele: 0,
-              dist: iv.distanceM,
-              watts: Math.round(state.rawPower),
-              cadence: Math.round(state.cadence),
-              speedMs,
-            });
-            iv.stats = computeStatsForPoints(iv.trackpoints);
-            el.btnExportFit.disabled = iv.trackpoints.length < 5;
-            el.btnExportTcx.disabled = iv.trackpoints.length < 5;
-          }
-        }
-      }
-      renderMetrics();
-      drawAllCharts();
-      return;
-    }
-
-    if (state.running) {
-            pauseSession(true);
-            showToast('Congrats – route complete!');
-          }
+          pauseSession(true);
+          showToast('Congrats – route complete!');
         }
         updateDerivedPosition();
 
@@ -2497,6 +2512,8 @@
         set('pipEta', formatDuration(st.blockRemSec));
         set('pipEtaClock', `${formatDuration(st.totalRemSec)} left · ${pctStr}`);
         set('pipGear', `${Math.round(state.intensityBias * 100)}%`);
+        set('pipTime', formatDuration(iv.elapsedSec));
+        set('pipTimeSub', `${(iv.distanceM / 1000).toFixed(1)} km`);
         const pBtn = pd.getElementById('pipPauseBtn');
         if (pBtn) pBtn.textContent = iv.running ? 'Pause' : 'Start';
       }
@@ -2553,7 +2570,10 @@
     el.mEta.textContent = eta.text;
     el.mEtaClock.textContent = eta.sub;
 
-    el.elapsedText.textContent = `Time: ${formatDuration(state.elapsedSec)} · ${state.trackpoints.length} pts`;
+    const rideKm = Math.max(0, state.distanceM - state.startOffsetM) / 1000;
+    const startInfo = state.startOffsetM > 0 ? ` (from km ${(state.startOffsetM / 1000).toFixed(1)})` : '';
+    el.elapsedText.textContent = `Time: ${formatDuration(state.elapsedSec)} · ${rideKm.toFixed(2)} km${startInfo} · ${state.trackpoints.length} pts`;
+    el.btnNewDay.classList.toggle('hidden', !state.route);
 
     // Update PiP HUD if open
     if (state.pipWin && !state.pipWin.closed) {
@@ -2573,6 +2593,8 @@
         : `${distKm.toFixed(1)} km`);
       set('pipEta', eta.text);
       set('pipEtaClock', eta.sub.replace(/ \(.*\)$/, ''));
+      set('pipTime', formatDuration(state.elapsedSec));
+      set('pipTimeSub', `${rideKm.toFixed(1)} km ridden`);
       set('pipGear', `G${state.virtualGear}`);
       const pBtn = pd.getElementById('pipPauseBtn');
       if (pBtn) pBtn.textContent = state.running ? 'Pause' : 'Start';
@@ -2708,6 +2730,26 @@
       ctx.strokeStyle = '#34d399';
       ctx.lineWidth = compact ? 2 : 2.5;
       ctx.stroke();
+    }
+
+    // Start-of-ride marker (when continuing from a later kilometer)
+    if (state.startOffsetM > 0) {
+      const sx = xOf(clamp(state.startOffsetM, 0, r.totalDist));
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.8)';
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      ctx.moveTo(sx, padT);
+      ctx.lineTo(sx, padT + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (!compact) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '10.5px ui-monospace, Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('start', sx + 4, padT + 2);
+      }
     }
 
     // Current rider marker
@@ -2892,6 +2934,17 @@
   el.elevCanvas.addEventListener('mouseleave', () => {
     el.chartTooltip.style.display = 'none';
   });
+  // Click on the profile to pick a start kilometer
+  el.elevCanvas.addEventListener('click', (e) => {
+    if (!state.route) return;
+    const rect = el.elevCanvas.getBoundingClientRect();
+    const padL = 42;
+    const padR = 12;
+    const t = clamp((e.clientX - rect.left - padL) / (rect.width - padL - padR), 0, 1);
+    const km = (t * state.route.totalDist) / 1000;
+    el.startKmInput.value = km.toFixed(1);
+    showToast(`km ${km.toFixed(1)} selected – press "Set start" to begin there`);
+  });
 
   // ---- Document Picture-in-Picture (Mini-HUD over fullscreen YouTube!) ----
   async function openMiniHud() {
@@ -2904,7 +2957,7 @@
     if ('documentPictureInPicture' in window) {
       try {
         pipWin = await window.documentPictureInPicture.requestWindow({
-          width: 480,
+          width: 560,
           height: 158,
         });
       } catch (err) {
@@ -2914,7 +2967,7 @@
 
     if (!pipWin) {
       // Fallback: compact popup window
-      pipWin = window.open('', 'suitoMiniHud', 'width=480,height=175,resizable=yes');
+      pipWin = window.open('', 'suitoMiniHud', 'width=560,height=175,resizable=yes');
       if (!pipWin) {
         showToast('Pop-up blev blokeret – brug Chrome/Edge for flydende Mini-HUD.');
         return;
@@ -2946,7 +2999,7 @@
   }
   .top {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
     gap: 6px;
     padding: 8px 10px 4px;
     align-items: center;
@@ -2973,6 +3026,7 @@
   }
   .val.watts { color: #34d399; }
   .val.eta { color: #7dd3fc; }
+  .val.time { color: #fbbf24; font-size: 18px; }
   .sub {
     font-size: 9.5px;
     color: #7c879b;
@@ -3047,6 +3101,11 @@
       <span class="lbl">Grade</span>
       <span id="pipGrade" class="val">0.0%</span>
       <span class="sub" id="pipDist">0.0 km</span>
+    </div>
+    <div class="stat">
+      <span class="lbl">Time</span>
+      <span id="pipTime" class="val time">00:00</span>
+      <span class="sub" id="pipTimeSub"></span>
     </div>
     <div class="stat" style="grid-column: span 2;">
       <span id="pipSlot4Lbl" class="lbl">ETA</span>
@@ -3249,7 +3308,9 @@
       return;
     }
     const pts = s.trackpoints;
-    const totalDist = pts[pts.length - 1].dist;
+    // Distances in the file start at 0 for this activity (even when continuing mid-route)
+    const distOffset = state.mode === 'route' ? (state.startOffsetM || 0) : 0;
+    const totalDist = Math.max(0, pts[pts.length - 1].dist - distOffset);
     if (totalDist < 100 && state.mode === 'route') {
       showToast('Note: under 100 m – Strava may reject very short test rides.');
     }
@@ -3317,7 +3378,7 @@
       const lonSemi = hasPos ? Math.round(p.lon * SEMICIRCLE_FACTOR) : 0x7FFFFFFF;
       const eleRaw = Number.isFinite(p.ele) ? clamp(Math.round((p.ele + 500) * 5), 0, 0xFFFE) : 0xFFFF;
       const cadRaw = p.cadence > 0 ? clamp(Math.round(p.cadence), 0, 254) : 0xFF;
-      const distRaw = Math.max(0, Math.round(p.dist * 100));
+      const distRaw = Math.max(0, Math.round((p.dist - distOffset) * 100));
       const spdRaw = clamp(Math.round((Number.isFinite(p.speedMs) ? p.speedMs : 0) * 1000), 0, 0xFFFE);
       const pwrRaw = clamp(Math.round(p.watts || 0), 0, 0xFFFE);
 
@@ -3451,7 +3512,8 @@
       return;
     }
     const pts = s.trackpoints;
-    const totalDist = pts[pts.length - 1].dist;
+    const distOffset = state.mode === 'route' ? (state.startOffsetM || 0) : 0;
+    const totalDist = Math.max(0, pts[pts.length - 1].dist - distOffset);
     if (totalDist < 100 && state.mode === 'route') {
       showToast('Note: under 100 m – Strava may reject very short test rides.');
     }
@@ -3474,7 +3536,7 @@
             <Time>${p.t}</Time>
             ${posXml}
             <AltitudeMeters>${(Number.isFinite(p.ele) ? p.ele : 0).toFixed(1)}</AltitudeMeters>
-            <DistanceMeters>${p.dist.toFixed(1)}</DistanceMeters>
+            <DistanceMeters>${Math.max(0, p.dist - distOffset).toFixed(1)}</DistanceMeters>
             ${cadXml}
             <Extensions>
               <ns3:TPX>
@@ -3646,6 +3708,17 @@ ${tpxLines}
     setIntensityBias(parseInt(el.biasSlider.value, 10) / 100);
   });
   el.btnReset.addEventListener('click', resetSession);
+  el.btnSetStartKm.addEventListener('click', () => {
+    startFromDistance(parseFloat(String(el.startKmInput.value).replace(',', '.')) * 1000);
+  });
+  el.startKmInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') el.btnSetStartKm.click();
+  });
+  el.btnNewDay.addEventListener('click', () => {
+    if (state.running) pauseSession(true);
+    startFromDistance(state.distanceM);
+  });
+  el.btnOpenStrava.addEventListener('click', openStravaUpload);
   el.btnResumeNow.addEventListener('click', () => {
     startSession();
     showToast('Ride resumed – have a great ride!');

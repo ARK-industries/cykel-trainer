@@ -6,7 +6,7 @@ set "PY=python"
 if exist "%LOCALAPPDATA%\Python\bin\python.exe" set "PY=%LOCALAPPDATA%\Python\bin\python.exe"
 
 set "CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe"
-start "Suito Mini-HUD Server" /min "%PY%" -m http.server 8765 --bind 127.0.0.1
+start "Suito Mini-HUD Server" /min "%PY%" server.py 8765
 timeout /t 1 /nobreak >nul
 
 if exist "%CHROME%" (
